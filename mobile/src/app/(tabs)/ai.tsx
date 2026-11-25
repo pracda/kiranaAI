@@ -2,6 +2,7 @@ import { ComponentRef, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -14,6 +15,7 @@ import {
 import { ActionReview, ActionReviewCard } from '@/components/ActionReviewCard';
 import { ChatBubble } from '@/components/ChatBubble';
 import { Chip } from '@/components/Chip';
+import { aiChat, ChatMessage } from '@/api/aiApi';
 import { useSession } from '@/data/session';
 import { colors, fontSize, fontWeight, radius, spacing } from '@/theme/theme';
 
@@ -47,9 +49,10 @@ const QUICK = ["Today's sales", 'Low stock', 'Who owes me?'];
 
 /** M07 · AI Assistant */
 export default function AiScreen() {
-  const { currentBusiness } = useSession();
+  const { currentBusiness, accessToken } = useSession();
   const [messages, setMessages] = useState<Message[]>(INITIAL);
   const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const scrollToEnd = () => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 60);
@@ -60,19 +63,40 @@ export default function AiScreen() {
     );
   };
 
-  const send = (text: string) => {
+  const reply = (text: string) =>
+    setMessages((prev) => [...prev, { id: `a${Date.now()}`, kind: 'text', from: 'ai', text }]);
+
+  const send = async (text: string) => {
     const value = text.trim();
-    if (!value) return;
-    const userMsg: Message = { id: `u${Date.now()}`, kind: 'text', from: 'user', text: value };
-    const aiMsg: Message = {
-      id: `a${Date.now()}`,
-      kind: 'text',
-      from: 'ai',
-      text: 'Got it. I’ll prepare a summary and show a preview before anything is recorded.',
-    };
-    setMessages((prev) => [...prev, userMsg, aiMsg]);
+    if (!value || sending) return;
+
+    const history: ChatMessage[] = messages
+      .filter((m): m is Extract<Message, { kind: 'text' }> => m.kind === 'text')
+      .map((m) => ({ role: m.from === 'user' ? 'user' : 'assistant', content: m.text }));
+
+    setMessages((prev) => [...prev, { id: `u${Date.now()}`, kind: 'text', from: 'user', text: value }]);
     setInput('');
     scrollToEnd();
+
+    if (!accessToken || !currentBusiness) {
+      reply('In demo mode I can’t read live data. Sign in to ask about your real business.');
+      scrollToEnd();
+      return;
+    }
+
+    setSending(true);
+    try {
+      const res = await aiChat(
+        { accessToken, businessId: currentBusiness.id },
+        [...history, { role: 'user', content: value }],
+      );
+      reply(res.reply);
+    } catch {
+      reply('Sorry, I couldn’t reach the assistant service. Please try again.');
+    } finally {
+      setSending(false);
+      scrollToEnd();
+    }
   };
 
   return (
@@ -136,8 +160,12 @@ export default function AiScreen() {
           onSubmitEditing={() => send(input)}
           returnKeyType="send"
         />
-        <Pressable style={styles.sendBtn} onPress={() => send(input)} accessibilityLabel="Send">
-          <Ionicons name="arrow-forward" size={18} color={colors.onPrimary} />
+        <Pressable style={styles.sendBtn} onPress={() => send(input)} disabled={sending} accessibilityLabel="Send">
+          {sending ? (
+            <ActivityIndicator color={colors.onPrimary} size="small" />
+          ) : (
+            <Ionicons name="arrow-forward" size={18} color={colors.onPrimary} />
+          )}
         </Pressable>
         <Pressable style={styles.micBtn} accessibilityLabel="Voice input">
           <Ionicons name="mic-outline" size={20} color={colors.primary} />

@@ -4,15 +4,35 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ListRow } from '@/components/ListRow';
+import { ListState } from '@/components/ListState';
 import { Screen } from '@/components/Screen';
-import { products } from '@/data/mockData';
+import { useProduct, useProductMovements } from '@/data/hooks';
 import { formatNpr } from '@/theme/format';
 import { colors, fontSize, fontWeight, spacing } from '@/theme/theme';
+
+const movementLabel: Record<string, string> = {
+  RECEIVED: 'Purchase received',
+  SOLD: 'Sale',
+  RETURN: 'Return',
+  DAMAGE: 'Damage / loss',
+  ADJUSTMENT: 'Adjustment',
+};
 
 /** M10 · Product details */
 export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const product = products.find((p) => p.id === id) ?? products[0];
+  const { data: product, isLoading } = useProduct(id);
+  const { data: movements } = useProductMovements(id);
+
+  if (!product) {
+    return (
+      <Screen>
+        <ListState loading={isLoading} empty={!isLoading} emptyText="Product not found." />
+      </Screen>
+    );
+  }
+
+  const rows = movements ?? [];
 
   return (
     <Screen>
@@ -23,53 +43,45 @@ export default function ProductDetailScreen() {
         <Text style={styles.name}>
           {product.name} · {product.unit}
         </Text>
-        <Text style={styles.meta}>
-          {product.sku ? `SKU ${product.sku} · ` : ''}
-          {product.category}
-        </Text>
+        <Text style={styles.meta}>{product.sku ? `SKU ${product.sku}` : 'Inventory item'}</Text>
 
         <View style={styles.grid}>
-          <View style={styles.cell}>
-            <Text style={styles.cellLabel}>Selling price</Text>
-            <Text style={styles.cellValue}>{formatNpr(product.sellingPrice)}</Text>
-          </View>
-          <View style={styles.cell}>
-            <Text style={styles.cellLabel}>Purchase price</Text>
-            <Text style={styles.cellValue}>{formatNpr(product.purchasePrice)}</Text>
-          </View>
-          <View style={styles.cell}>
-            <Text style={styles.cellLabel}>Current stock</Text>
-            <Text style={styles.cellValue}>{product.stock}</Text>
-          </View>
-          <View style={styles.cell}>
-            <Text style={styles.cellLabel}>Reorder level</Text>
-            <Text style={styles.cellValue}>{product.reorderLevel}</Text>
-          </View>
+          <Cell label="Selling price" value={formatNpr(product.sellingPrice)} />
+          <Cell label="Purchase price" value={formatNpr(product.purchasePrice)} />
+          <Cell label="Current stock" value={`${product.stock}`} />
+          <Cell label="Reorder level" value={`${product.reorderLevel}`} />
         </View>
       </Card>
 
       <View style={styles.row}>
-        <Button
-          label="Edit product"
-          variant="secondary"
-          style={styles.flex}
-          onPress={() => router.push('/product/new')}
-        />
-        <Button
-          label="Record movement"
-          variant="secondary"
-          style={styles.flex}
-          onPress={() => router.push('/movement')}
-        />
+        <Button label="Edit product" variant="secondary" style={styles.flex} onPress={() => router.push('/product/new')} />
+        <Button label="Record movement" variant="secondary" style={styles.flex} onPress={() => router.push('/movement')} />
       </View>
 
       <Card>
         <Text style={styles.sectionTitle}>Recent movements</Text>
-        <ListRow title="Purchase received" value="+20" valueTone="success" />
-        <ListRow title="Sale" value="-3" valueTone="danger" />
-        <ListRow title="Sale" value="-2" valueTone="danger" last />
+        <ListState empty={rows.length === 0} emptyText="No stock movements yet." />
+        {rows.map((m, i) => (
+          <ListRow
+            key={m.id}
+            title={movementLabel[m.type] ?? m.type}
+            subtitle={m.reason ?? undefined}
+            value={`${m.quantityDelta > 0 ? '+' : ''}${m.quantityDelta}`}
+            valueTone={m.quantityDelta >= 0 ? 'success' : 'danger'}
+            last={i === rows.length - 1}
+          />
+        ))}
       </Card>
     </Screen>
+  );
+}
+
+function Cell({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.cell}>
+      <Text style={styles.cellLabel}>{label}</Text>
+      <Text style={styles.cellValue}>{value}</Text>
+    </View>
   );
 }
 

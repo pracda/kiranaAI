@@ -1,7 +1,9 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider } from '@/data/session';
+import { queryClient } from '@/data/queryClient';
 import { colors, fontSize, fontWeight } from '@/theme/theme';
 
 /** Routes that push over the tabs with a themed native header (back + title). */
@@ -25,8 +27,9 @@ const DETAIL_SCREENS: { name: string; title: string }[] = [
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <SessionProvider>
-        <StatusBar style="dark" />
+      <QueryClientProvider client={queryClient}>
+        <SessionProvider>
+          <StatusBar style="dark" />
         <Stack
           screenOptions={{
             headerShown: false,
@@ -48,7 +51,8 @@ export default function RootLayout() {
             <Stack.Screen key={s.name} name={s.name} options={{ headerShown: true, title: s.title }} />
           ))}
         </Stack>
-      </SessionProvider>
+        </SessionProvider>
+      </QueryClientProvider>
     </SafeAreaProvider>
   );
 }

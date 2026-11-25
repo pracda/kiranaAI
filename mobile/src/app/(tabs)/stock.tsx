@@ -5,23 +5,27 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Field } from '@/components/Field';
 import { ListRow } from '@/components/ListRow';
+import { ListState } from '@/components/ListState';
 import { Screen } from '@/components/Screen';
 import { ScreenTitle } from '@/components/ScreenTitle';
 import { StatCard } from '@/components/StatCard';
-import { products } from '@/data/mockData';
+import { ProductStatus } from '@/api/products';
+import { useProducts } from '@/data/hooks';
 import { spacing } from '@/theme/theme';
 
-const statusLabel = {
-  in_stock: { text: 'In stock', tone: 'muted' as const },
-  low_stock: { text: 'Low stock', tone: 'warning' as const },
-  out_of_stock: { text: 'Out of stock', tone: 'danger' as const },
+const statusLabel: Record<ProductStatus, { text: string; tone: 'muted' | 'warning' | 'danger' }> = {
+  IN_STOCK: { text: 'In stock', tone: 'muted' },
+  LOW_STOCK: { text: 'Low stock', tone: 'warning' },
+  OUT_OF_STOCK: { text: 'Out of stock', tone: 'danger' },
 };
 
 /** M09 · Inventory overview */
 export default function StockScreen() {
   const [query, setQuery] = useState('');
+  const { data, isLoading, isError } = useProducts();
+  const products = data ?? [];
   const filtered = products.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()));
-  const lowCount = products.filter((p) => p.status !== 'in_stock').length;
+  const lowCount = products.filter((p) => p.status !== 'IN_STOCK').length;
 
   return (
     <Screen>
@@ -39,12 +43,16 @@ export default function StockScreen() {
       </View>
 
       <Card>
+        <ListState
+          loading={isLoading}
+          error={isError}
+          empty={!isLoading && filtered.length === 0}
+          emptyText="No products yet. Add your first item."
+        />
         {filtered.map((p, i) => {
           const s = statusLabel[p.status];
-          const qty =
-            p.status === 'out_of_stock'
-              ? '0 units'
-              : `${p.stock} ${p.unit.includes('kg') ? 'bags' : p.unit === 'pack' ? 'pcs' : 'units'}`;
+          const unitWord = p.unit.includes('kg') ? 'bags' : p.unit.toLowerCase().includes('pack') ? 'pcs' : 'units';
+          const qty = p.status === 'OUT_OF_STOCK' ? '0 units' : `${p.stock} ${unitWord}`;
           return (
             <ListRow
               key={p.id}

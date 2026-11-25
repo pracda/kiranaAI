@@ -1,18 +1,50 @@
+import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { Field } from '@/components/Field';
 import { ListRow } from '@/components/ListRow';
+import { ListState } from '@/components/ListState';
 import { Screen } from '@/components/Screen';
-import { customerLedger, customers } from '@/data/mockData';
+import { ApiError } from '@/api/client';
+import { useCustomer, useCustomerLedger, useRecordLedger } from '@/data/hooks';
 import { formatNpr } from '@/theme/format';
 import { colors, fontSize, fontWeight, spacing } from '@/theme/theme';
 
 /** M14 · Customer details */
 export default function CustomerDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const customer = customers.find((c) => c.id === id) ?? customers[0];
-  const ledger = customerLedger[customer.id] ?? [];
+  const { data: customer, isLoading } = useCustomer(id);
+  const { data: ledger } = useCustomerLedger(id);
+  const recordLedger = useRecordLedger(id);
+  const [amount, setAmount] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  if (!customer) {
+    return (
+      <Screen>
+        <ListState loading={isLoading} empty={!isLoading} emptyText="Customer not found." />
+      </Screen>
+    );
+  }
+
+  const entries = ledger ?? [];
+
+  const submit = async (type: 'CREDIT' | 'REPAYMENT') => {
+    setError(null);
+    const value = parseFloat(amount);
+    if (!Number.isFinite(value) || value <= 0) {
+      setError('Enter an amount.');
+      return;
+    }
+    try {
+      await recordLedger.mutateAsync({ type, amount: value });
+      setAmount('');
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not record the entry.');
+    }
+  };
 
   return (
     <Screen>
@@ -21,35 +53,53 @@ export default function CustomerDetailScreen() {
       <Card style={styles.balanceCard}>
         <Text style={styles.cName}>{customer.name}</Text>
         <Text style={styles.cMeta}>
-          {customer.phone}
+          {customer.phone ?? 'No phone'}
           {customer.location ? ` · ${customer.location}` : ''}
         </Text>
-        <Text style={styles.balance}>{formatNpr(customer.outstanding)}</Text>
+        <Text style={styles.balance}>{formatNpr(customer.outstandingBalance)}</Text>
         <Text style={styles.balanceLabel}>Outstanding credit balance</Text>
       </Card>
 
-      <View style={styles.row}>
-        <Button label="Record repayment" style={styles.flex} onPress={() => {}} />
-        <Button label="Add credit" variant="secondary" style={styles.flex} onPress={() => {}} />
-      </View>
+      <Card>
+        <Field
+          label="Amount (NPR)"
+          placeholder="0"
+          keyboardType="numeric"
+          value={amount}
+          onChangeText={setAmount}
+          style={{ marginBottom: spacing.md }}
+        />
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <View style={styles.row}>
+          <Button
+            label="Record repayment"
+            style={styles.flex}
+            loading={recordLedger.isPending}
+            onPress={() => submit('REPAYMENT')}
+          />
+          <Button
+            label="Add credit"
+            variant="secondary"
+            style={styles.flex}
+            loading={recordLedger.isPending}
+            onPress={() => submit('CREDIT')}
+          />
+        </View>
+      </Card>
 
       <Card>
         <Text style={styles.sectionTitle}>Recent ledger activity</Text>
-        {ledger.length === 0 ? (
-          <Text style={styles.empty}>No ledger entries yet.</Text>
-        ) : (
-          ledger.map((e, i) => (
-            <ListRow
-              key={e.id}
-              title={e.label}
-              subtitle={e.date}
-              value={formatNpr(e.amount)}
-              valueTone={e.amount < 0 ? 'success' : 'default'}
-              last={i === ledger.length - 1}
-            />
-          ))
-        )}
-        <Button label="View full ledger" variant="secondary" size="sm" style={styles.inlineBtn} onPress={() => {}} />
+        <ListState empty={entries.length === 0} emptyText="No ledger entries yet." />
+        {entries.map((e, i) => (
+          <ListRow
+            key={e.id}
+            title={e.type === 'REPAYMENT' ? 'Repayment' : e.note || 'Credit'}
+            subtitle={e.type === 'REPAYMENT' ? e.note ?? undefined : undefined}
+            value={`${e.type === 'REPAYMENT' ? '-' : '+'}${formatNpr(e.amount)}`}
+            valueTone={e.type === 'REPAYMENT' ? 'success' : 'default'}
+            last={i === entries.length - 1}
+          />
+        ))}
       </Card>
     </Screen>
   );
@@ -64,7 +114,6 @@ const styles = StyleSheet.create({
   balanceLabel: { fontSize: fontSize.sm, color: colors.warning },
   row: { flexDirection: 'row', gap: spacing.md },
   flex: { flex: 1 },
+  error: { fontSize: fontSize.sm, color: colors.danger, marginBottom: spacing.sm },
   sectionTitle: { fontSize: fontSize.lg, color: colors.text, fontWeight: fontWeight.bold, marginBottom: spacing.sm },
-  empty: { fontSize: fontSize.sm, color: colors.textMuted, paddingVertical: spacing.md },
-  inlineBtn: { marginTop: spacing.md, alignSelf: 'flex-start' },
 });

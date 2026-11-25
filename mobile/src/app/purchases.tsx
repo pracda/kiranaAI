@@ -1,36 +1,48 @@
-import { useState } from 'react';
+import { router } from 'expo-router';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
-import { Field } from '@/components/Field';
 import { ListRow } from '@/components/ListRow';
+import { ListState } from '@/components/ListState';
 import { Screen } from '@/components/Screen';
 import { ScreenTitle } from '@/components/ScreenTitle';
 import { StatCard } from '@/components/StatCard';
-import { purchases } from '@/data/mockData';
+import { PurchaseStatus } from '@/api/purchasesApi';
+import { usePurchases } from '@/data/hooks';
 import { formatNpr } from '@/theme/format';
 
-const statusTone = { Paid: 'success', Due: 'danger', Partial: 'warning' } as const;
+const statusTone: Record<PurchaseStatus, 'success' | 'danger' | 'warning'> = {
+  PAID: 'success',
+  DUE: 'danger',
+  PARTIAL: 'warning',
+};
+const statusLabel: Record<PurchaseStatus, string> = { PAID: 'Paid', DUE: 'Due', PARTIAL: 'Partial' };
 
 /** M19 · Purchase management */
 export default function PurchasesScreen() {
-  const [query, setQuery] = useState('');
-  const filtered = purchases.filter((p) => p.supplierName.toLowerCase().includes(query.toLowerCase()));
+  const { data, isLoading, isError } = usePurchases();
+  const purchases = data ?? [];
+  const total = purchases.reduce((a, p) => a + p.total, 0);
 
   return (
     <Screen>
       <ScreenTitle title="Purchases" subtitle="Stock bought from suppliers" />
-      <StatCard label="This month" value={formatNpr(185000)} caption="18 purchase records" />
-      <Button label="+ Record purchase" onPress={() => {}} />
-      <Field placeholder="Search purchase / invoice" value={query} onChangeText={setQuery} style={{ marginBottom: 0 }} />
+      <StatCard label="Total" value={formatNpr(total)} caption={`${purchases.length} purchase records`} />
+      <Button label="+ Record purchase" onPress={() => router.push('/purchase/new')} />
       <Card>
-        {filtered.map((p, i) => (
+        <ListState
+          loading={isLoading}
+          error={isError}
+          empty={!isLoading && purchases.length === 0}
+          emptyText="No purchases yet."
+        />
+        {purchases.map((p, i) => (
           <ListRow
             key={p.id}
-            title={p.supplierName}
-            subtitle={`${p.date} · ${p.status}`}
+            title={p.supplierName ?? 'Cash purchase'}
+            subtitle={statusLabel[p.status]}
             subtitleTone={statusTone[p.status]}
-            value={formatNpr(p.amount)}
-            last={i === filtered.length - 1}
+            value={formatNpr(p.total)}
+            last={i === purchases.length - 1}
           />
         ))}
       </Card>

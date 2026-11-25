@@ -1,14 +1,18 @@
 import { ApiCustomer, ApiLedgerEntry } from '@/api/customersApi';
 import { ApiExpense } from '@/api/expensesApi';
 import { ApiProduct } from '@/api/products';
+import { ApiPurchase } from '@/api/purchasesApi';
 import { ApiSale } from '@/api/salesApi';
+import { ApiSupplier } from '@/api/suppliersApi';
 import { ApiTask } from '@/api/tasksApi';
 import {
   customerLedger,
   customers,
   expenses,
   products,
+  purchases,
   sales,
+  suppliers,
   tasks,
 } from './mockData';
 
@@ -72,6 +76,26 @@ export const demoTasks: ApiTask[] = tasks.map((t) => ({
 }));
 
 const METHOD = { Cash: 'CASH', QR: 'QR', Credit: 'CREDIT', Bank: 'BANK' } as const;
+
+export const demoSuppliers: ApiSupplier[] = suppliers.map((s) => ({
+  id: s.id,
+  name: s.name,
+  phone: s.phone,
+  balance: s.balance,
+}));
+
+const PURCHASE_STATUS = { Paid: 'PAID', Due: 'DUE', Partial: 'PARTIAL' } as const;
+
+export const demoPurchases: ApiPurchase[] = purchases.map((p) => ({
+  id: p.id,
+  supplierName: p.supplierName,
+  items: [],
+  total: p.amount,
+  amountPaid: p.status === 'Paid' ? p.amount : p.status === 'Partial' ? p.amount / 2 : 0,
+  dueAmount: p.status === 'Paid' ? 0 : p.status === 'Partial' ? p.amount / 2 : p.amount,
+  status: PURCHASE_STATUS[p.status],
+  createdAt: p.date,
+}));
 
 export const demoSales: ApiSale[] = sales.map((s) => ({
   id: s.id,

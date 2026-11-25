@@ -16,6 +16,7 @@ const DETAIL_SCREENS: { name: string; title: string }[] = [
   { name: 'customer/[id]', title: 'Customer profile' },
   { name: 'sale/new', title: 'Create sale' },
   { name: 'purchases', title: 'Purchases' },
+  { name: 'purchase/new', title: 'Record purchase' },
   { name: 'suppliers', title: 'Suppliers' },
   { name: 'tasks', title: 'Tasks' },
   { name: 'notifications', title: 'Notifications' },

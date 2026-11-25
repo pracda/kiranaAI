@@ -4,15 +4,18 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Field } from '@/components/Field';
 import { ListRow } from '@/components/ListRow';
+import { ListState } from '@/components/ListState';
 import { Screen } from '@/components/Screen';
 import { ScreenTitle } from '@/components/ScreenTitle';
-import { suppliers } from '@/data/mockData';
+import { useSuppliers } from '@/data/hooks';
 import { formatNpr } from '@/theme/format';
 import { colors, fontSize, spacing } from '@/theme/theme';
 
 /** M20 · Supplier management */
 export default function SuppliersScreen() {
   const [query, setQuery] = useState('');
+  const { data, isLoading, isError } = useSuppliers();
+  const suppliers = data ?? [];
   const filtered = suppliers.filter((s) => s.name.toLowerCase().includes(query.toLowerCase()));
 
   return (
@@ -24,6 +27,12 @@ export default function SuppliersScreen() {
       />
       <Field placeholder="Search supplier" value={query} onChangeText={setQuery} style={{ marginBottom: 0 }} />
       <Card>
+        <ListState
+          loading={isLoading}
+          error={isError}
+          empty={!isLoading && filtered.length === 0}
+          emptyText="No suppliers yet."
+        />
         {filtered.map((s, i) => (
           <ListRow
             key={s.id}

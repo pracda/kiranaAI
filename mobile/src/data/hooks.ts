@@ -3,14 +3,18 @@ import * as customersApi from '@/api/customersApi';
 import * as expensesApi from '@/api/expensesApi';
 import { newId } from '@/api/ids';
 import * as productsApi from '@/api/products';
+import * as purchasesApi from '@/api/purchasesApi';
 import * as salesApi from '@/api/salesApi';
+import * as suppliersApi from '@/api/suppliersApi';
 import * as tasksApi from '@/api/tasksApi';
 import {
   demoCustomers,
   demoExpenses,
   demoLedger,
   demoProducts,
+  demoPurchases,
   demoSales,
+  demoSuppliers,
   demoTasks,
 } from './demo';
 import { useSession } from './session';
@@ -55,6 +59,12 @@ export const useCustomerLedger = (id: string) =>
 export const useExpenses = () => useRead(['expenses'], expensesApi.listExpenses, demoExpenses);
 export const useTasks = () => useRead(['tasks'], tasksApi.listTasks, demoTasks);
 export const useSales = () => useRead(['sales'], salesApi.listSales, demoSales);
+export const useSuppliers = () => useRead(['suppliers'], suppliersApi.listSuppliers, demoSuppliers);
+export const useSupplier = (id: string) =>
+  useRead(['supplier', id], (c) => suppliersApi.getSupplier(c, id), demoSuppliers.find((s) => s.id === id));
+export const useSupplierLedger = (id: string) =>
+  useRead(['supplierLedger', id], (c) => suppliersApi.listSupplierLedger(c, id), []);
+export const usePurchases = () => useRead(['purchases'], purchasesApi.listPurchases, demoPurchases);
 
 // --- mutations ---
 
@@ -97,3 +107,16 @@ export const useCreateSale = () =>
   useWrite((c: Ctx, input: Omit<salesApi.CreateSaleInput, 'idempotencyKey'>) =>
     salesApi.createSale(c, { ...input, idempotencyKey: newId() }),
     ['sales', 'products', 'customers']);
+
+export const useCreateSupplier = () =>
+  useWrite((c: Ctx, input: Parameters<typeof suppliersApi.createSupplier>[1]) =>
+    suppliersApi.createSupplier(c, input), ['suppliers']);
+
+export const useRecordSupplierPayment = (supplierId: string) =>
+  useWrite((c: Ctx, input: { amount: number; note?: string }) =>
+    suppliersApi.recordSupplierPayment(c, supplierId, input), ['suppliers', 'supplier', 'supplierLedger']);
+
+export const useCreatePurchase = () =>
+  useWrite((c: Ctx, input: Omit<purchasesApi.CreatePurchaseInput, 'idempotencyKey'>) =>
+    purchasesApi.createPurchase(c, { ...input, idempotencyKey: newId() }),
+    ['purchases', 'products', 'suppliers']);

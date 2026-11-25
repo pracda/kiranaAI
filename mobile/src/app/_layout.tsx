@@ -2,7 +2,25 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider } from '@/data/session';
-import { colors } from '@/theme/theme';
+import { colors, fontSize, fontWeight } from '@/theme/theme';
+
+/** Routes that push over the tabs with a themed native header (back + title). */
+const DETAIL_SCREENS: { name: string; title: string }[] = [
+  { name: 'history', title: 'Conversation history' },
+  { name: 'product/[id]', title: 'Product details' },
+  { name: 'product/new', title: 'Add product' },
+  { name: 'movement', title: 'Stock movement' },
+  { name: 'customers', title: 'Customers' },
+  { name: 'customer/[id]', title: 'Customer profile' },
+  { name: 'sale/new', title: 'Create sale' },
+  { name: 'purchases', title: 'Purchases' },
+  { name: 'suppliers', title: 'Suppliers' },
+  { name: 'tasks', title: 'Tasks' },
+  { name: 'notifications', title: 'Notifications' },
+  { name: 'settings', title: 'Settings' },
+  { name: 'subscription', title: 'Subscription' },
+  { name: 'add-business', title: 'Add business' },
+];
 
 export default function RootLayout() {
   return (
@@ -13,11 +31,22 @@ export default function RootLayout() {
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: colors.background },
+            headerStyle: { backgroundColor: colors.background },
+            headerShadowVisible: false,
+            headerTintColor: colors.primary,
+            headerTitleStyle: {
+              color: colors.text,
+              fontWeight: fontWeight.bold,
+              fontSize: fontSize.lg,
+            },
           }}
         >
           <Stack.Screen name="index" />
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="switch" options={{ presentation: 'card' }} />
+          {DETAIL_SCREENS.map((s) => (
+            <Stack.Screen key={s.name} name={s.name} options={{ headerShown: true, title: s.title }} />
+          ))}
         </Stack>
       </SessionProvider>
     </SafeAreaProvider>

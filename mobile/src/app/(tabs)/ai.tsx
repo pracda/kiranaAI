@@ -1,4 +1,5 @@
 import { ComponentRef, useRef, useState } from 'react';
+import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   KeyboardAvoidingView,
@@ -82,9 +83,14 @@ export default function AiScreen() {
       <View style={styles.titleBlock}>
         <View style={styles.titleRow}>
           <Text style={styles.title}>AI Assistant</Text>
-          <View style={styles.online}>
-            <View style={styles.dot} />
-            <Text style={styles.onlineText}>Online</Text>
+          <View style={styles.titleActions}>
+            <Pressable onPress={() => router.push('/history')} accessibilityLabel="Conversation history" hitSlop={8}>
+              <Ionicons name="time-outline" size={20} color={colors.textMuted} />
+            </Pressable>
+            <View style={styles.online}>
+              <View style={styles.dot} />
+              <Text style={styles.onlineText}>Online</Text>
+            </View>
           </View>
         </View>
         <Text style={styles.sub}>Ask about your business or tell me what to do</Text>
@@ -146,6 +152,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
   titleBlock: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  titleActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   title: { fontSize: fontSize.xxl, color: colors.text, fontWeight: fontWeight.bold },
   online: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.success },

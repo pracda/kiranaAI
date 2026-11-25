@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -27,7 +28,7 @@ export default function StockScreen() {
       <ScreenTitle
         title="Inventory"
         subtitle="Products and stock levels"
-        right={<Button label="+ Add" size="sm" onPress={() => {}} />}
+        right={<Button label="+ Add" size="sm" onPress={() => router.push('/product/new')} />}
       />
 
       <Field placeholder="Search products..." value={query} onChangeText={setQuery} style={{ marginBottom: 0 }} />
@@ -51,13 +52,14 @@ export default function StockScreen() {
               subtitle={s.text}
               subtitleTone={s.tone}
               value={qty}
+              onPress={() => router.push(`/product/${p.id}`)}
               last={i === filtered.length - 1}
             />
           );
         })}
       </Card>
 
-      <Button label="Record stock movement" variant="secondary" onPress={() => {}} />
+      <Button label="Record stock movement" variant="secondary" onPress={() => router.push('/movement')} />
     </Screen>
   );
 }

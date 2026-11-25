@@ -20,10 +20,27 @@ export function AppHeader() {
           </Text>
         </View>
       </View>
-      <Pressable style={styles.switch} onPress={() => router.push('/switch')} accessibilityRole="button">
-        <Text style={styles.switchText}>Switch</Text>
-        <Ionicons name="chevron-down" size={14} color={colors.text} />
-      </Pressable>
+      <View style={styles.actions}>
+        <Pressable
+          style={styles.iconBtn}
+          onPress={() => router.push('/notifications')}
+          accessibilityLabel="Notifications"
+        >
+          <Ionicons name="notifications-outline" size={20} color={colors.text} />
+          <View style={styles.dot} />
+        </Pressable>
+        <Pressable
+          style={styles.iconBtn}
+          onPress={() => router.push('/settings')}
+          accessibilityLabel="Settings"
+        >
+          <Ionicons name="settings-outline" size={20} color={colors.text} />
+        </Pressable>
+        <Pressable style={styles.switch} onPress={() => router.push('/switch')} accessibilityRole="button">
+          <Text style={styles.switchText}>Switch</Text>
+          <Ionicons name="chevron-down" size={14} color={colors.text} />
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -43,6 +60,17 @@ const styles = StyleSheet.create({
   titleCol: { flex: 1 },
   brand: { fontSize: fontSize.md, color: colors.text, fontWeight: fontWeight.bold },
   sub: { fontSize: fontSize.sm, color: colors.textMuted },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  iconBtn: { padding: spacing.xs },
+  dot: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.danger,
+  },
   switch: {
     flexDirection: 'row',
     alignItems: 'center',

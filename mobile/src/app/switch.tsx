@@ -45,7 +45,7 @@ export default function SwitchScreen() {
             <Text style={styles.name}>New business</Text>
             <Text style={styles.meta}>Add another business</Text>
           </View>
-          <Button label="+ Add" variant="secondary" size="sm" onPress={() => router.push('/setup')} />
+          <Button label="+ Add" variant="secondary" size="sm" onPress={() => router.push('/add-business')} />
         </Card>
       </Screen>
     </View>

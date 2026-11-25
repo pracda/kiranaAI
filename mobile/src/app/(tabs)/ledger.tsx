@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -41,7 +42,7 @@ export default function LedgerScreen() {
               />
             ))}
           </Card>
-          <Button label="+ Create sale" onPress={() => {}} />
+          <Button label="+ Create sale" onPress={() => router.push('/sale/new')} />
         </>
       )}
 
@@ -66,6 +67,7 @@ export default function LedgerScreen() {
                 subtitleTone={c.creditStatus === 'overdue' ? 'danger' : c.creditStatus === 'settled' ? 'success' : 'warning'}
                 value={formatNpr(c.outstanding)}
                 valueTone={c.outstanding > 0 ? 'default' : 'muted'}
+                onPress={() => router.push(`/customer/${c.id}`)}
                 last={i === customers.length - 1}
               />
             ))}
@@ -92,6 +94,13 @@ export default function LedgerScreen() {
           <Button label="+ Add expense" onPress={() => {}} />
         </>
       )}
+
+      <Card>
+        <ListRow title="Customers" subtitle="Balances and profiles" onPress={() => router.push('/customers')} />
+        <ListRow title="Suppliers" subtitle="Vendors and balances" onPress={() => router.push('/suppliers')} />
+        <ListRow title="Purchases" subtitle="Stock bought from suppliers" onPress={() => router.push('/purchases')} />
+        <ListRow title="Tasks" subtitle="Follow-ups and reminders" onPress={() => router.push('/tasks')} last />
+      </Card>
     </Screen>
   );
 }

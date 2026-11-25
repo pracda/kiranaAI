@@ -1,0 +1,46 @@
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+*.iml
+
+# ---- Java / Maven ----
+target/
+!.mvn/wrapper/maven-wrapper.jar
+.mvn/timing.properties
+*.log
+
+# ---- Node / Next.js / React Native ----
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.expo/
+.expo-shared/
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---- Secrets / env ----
+*.env
+.env.*
+!.env.example
+# Personal, uncommitted override profile (real secrets go here or in env vars):
+application-secret.yml
+
+# ---- Build / tooling output ----
+*.pid
+logs/
+tmp/

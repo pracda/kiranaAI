@@ -1,0 +1,24 @@
+# Test profile: in-memory H2 (PostgreSQL compatibility), JPA-generated schema,
+# Flyway disabled so `mvn test` needs no Docker or external database.
+spring:
+  datasource:
+    url: jdbc:h2:mem:kiranaai;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        globally_quoted_identifiers: true
+  flyway:
+    enabled: false
+
+kiranaai:
+  security:
+    jwt:
+      secret: test-only-signing-key-kiranaai-must-be-at-least-32-bytes-long
+      issuer: kiranaai-test
+      access-token-ttl: PT15M
+      refresh-token-ttl: P14D

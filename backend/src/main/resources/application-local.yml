@@ -1,0 +1,16 @@
+# Local development profile. Safe defaults for the docker-compose Postgres/Redis.
+spring:
+  jpa:
+    hibernate:
+      # Flyway owns the schema; JPA only validates it matches the entities.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+
+logging:
+  level:
+    com.kiranaai: DEBUG
+    org.springframework.security: INFO

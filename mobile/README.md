@@ -56,14 +56,18 @@ cards, bold headings, and status accents (low-stock amber, overdue/credit).
 Money is rendered in the South-Asian grouping used in the prototype
 (`formatNpr`, e.g. `NPR 4,25,000`).
 
-## Data
+## Data & auth
 
-Auth and businesses call the real backend via `src/api`. Phase 2 records
-(products, sales, customers, credit, expenses, suppliers, tasks) use the typed
-mock dataset in `src/data/mockData.ts` until those backend endpoints exist. The
-session store (`src/data/session.tsx`) gates onboarding vs. the app and holds the
-active business; "I already have an account" enters a demo session so the app
-runs without a server.
+Registration, login, and business create/list call the real Phase 1 backend via
+`src/api`. The session store (`src/data/session.tsx`) runs the real flow:
+register → login → `me` + `listBusinesses`, persisting the access/refresh tokens
+(SecureStore on native, localStorage on web via `src/data/storage.ts`) and
+restoring the session on launch. "Explore in demo mode" on Welcome enters an
+offline session with mock data so the app still runs without a server.
+
+Phase 2 records (products, sales, customers, credit, expenses, suppliers, tasks)
+use the typed mock dataset in `src/data/mockData.ts` until those backend
+endpoints exist.
 
 ## Implemented vs. pending
 
@@ -71,8 +75,9 @@ runs without a server.
 AI assistant with the confirm/cancel action-review card (M07), Inventory (M09),
 Ledger hub — Sales/Credit/Expenses (M15/M16/M18), Reports (M22).
 
-**Pending (next):** conversation history (M08), product details/add/movement
-(M10–M12), customer list/detail (M13–M14), sale creation (M17), purchases &
-suppliers (M19–M20), tasks (M21), notifications (M23), settings (M24),
-subscription (M25), add-business (M26), real login screen + token persistence,
-and wiring records to the backend as Phase 2 lands.
+All M01–M26 prototype screens are built, plus a real login screen with backend
+auth and token persistence.
+
+**Pending (next):** wiring the Phase 2 records (products, sales, customers,
+credit, expenses, suppliers, tasks) to the backend as those endpoints land, and
+making the create/add forms persist.

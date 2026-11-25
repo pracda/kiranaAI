@@ -1,14 +1,30 @@
-import { createContext, ReactNode, useContext, useMemo, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import * as authApi from '@/api/auth';
+import * as businessApi from '@/api/businesses';
 import { businesses as seedBusinesses } from './mockData';
+import { deleteItem, getItem, setItem } from './storage';
 import { Business } from './types';
 
-type Status = 'signedOut' | 'signedIn';
+type Status = 'loading' | 'signedOut' | 'signedIn';
 
 type SessionUser = {
   fullName: string;
   email?: string;
   phone?: string;
 };
+
+const ACCESS_KEY = 'kiranaai.accessToken';
+const REFRESH_KEY = 'kiranaai.refreshToken';
+
+function toBusiness(b: businessApi.BusinessResponse): Business {
+  return {
+    id: b.id,
+    name: b.name,
+    category: b.category ?? '',
+    location: b.address ?? '',
+    currency: b.currency,
+  };
+}
 
 type SessionState = {
   status: Status;
@@ -19,48 +35,120 @@ type SessionState = {
 };
 
 type SessionContextValue = SessionState & {
-  /** Enter the app for preview/demo without a running backend. */
+  /** Real backend auth. Throw on failure so callers can show a message. */
+  signInWithPassword: (email: string, password: string) => Promise<{ hasBusiness: boolean }>;
+  signUp: (input: { fullName: string; email: string; phone?: string; password: string }) => Promise<void>;
+  createBusiness: (input: {
+    name: string;
+    category?: string;
+    address?: string;
+    currency?: string;
+    language?: string;
+  }) => Promise<Business>;
+  /** Offline/demo entry for previewing without a backend. */
   continueDemo: () => void;
-  signIn: (user: SessionUser, accessToken?: string) => void;
-  signOut: () => void;
+  signOut: () => Promise<void>;
   selectBusiness: (businessId: string) => void;
-  addBusiness: (input: Omit<Business, 'id'>) => Business;
 };
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SessionState>({
-    status: 'signedOut',
+    status: 'loading',
     user: null,
     accessToken: null,
-    businesses: seedBusinesses,
+    businesses: [],
     currentBusiness: null,
   });
 
-  const value = useMemo<SessionContextValue>(() => {
-    const enter = (user: SessionUser, accessToken?: string) =>
-      setState((s) => ({
-        ...s,
+  const applySignedIn = useCallback(
+    (user: SessionUser, accessToken: string, businesses: Business[]) => {
+      setState({
         status: 'signedIn',
         user,
-        accessToken: accessToken ?? null,
-        currentBusiness: s.currentBusiness ?? s.businesses[0] ?? null,
-      }));
+        accessToken,
+        businesses,
+        currentBusiness: businesses[0] ?? null,
+      });
+    },
+    [],
+  );
+
+  // Restore a saved session on launch.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const accessToken = await getItem(ACCESS_KEY);
+      if (!accessToken) {
+        if (active) setState((s) => ({ ...s, status: 'signedOut' }));
+        return;
+      }
+      try {
+        const [user, businesses] = await Promise.all([
+          authApi.me(accessToken),
+          businessApi.listBusinesses(accessToken),
+        ]);
+        if (active) {
+          applySignedIn(
+            { fullName: user.fullName, email: user.email, phone: user.phone },
+            accessToken,
+            businesses.map(toBusiness),
+          );
+        }
+      } catch {
+        await deleteItem(ACCESS_KEY);
+        await deleteItem(REFRESH_KEY);
+        if (active) setState((s) => ({ ...s, status: 'signedOut' }));
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [applySignedIn]);
+
+  const value = useMemo<SessionContextValue>(() => {
+    const signInWithPassword = async (email: string, password: string) => {
+      const tokens = await authApi.login({ email, password });
+      await setItem(ACCESS_KEY, tokens.accessToken);
+      await setItem(REFRESH_KEY, tokens.refreshToken);
+      const [user, businesses] = await Promise.all([
+        authApi.me(tokens.accessToken),
+        businessApi.listBusinesses(tokens.accessToken),
+      ]);
+      const mapped = businesses.map(toBusiness);
+      applySignedIn(
+        { fullName: user.fullName, email: user.email, phone: user.phone },
+        tokens.accessToken,
+        mapped,
+      );
+      return { hasBusiness: mapped.length > 0 };
+    };
 
     return {
       ...state,
-      continueDemo: () => enter({ fullName: 'Shop Owner' }),
-      signIn: (user, accessToken) => enter(user, accessToken),
-      signOut: () =>
-        setState((s) => ({ ...s, status: 'signedOut', user: null, accessToken: null, currentBusiness: null })),
-      selectBusiness: (businessId) =>
-        setState((s) => ({
-          ...s,
-          currentBusiness: s.businesses.find((b) => b.id === businessId) ?? s.currentBusiness,
-        })),
-      addBusiness: (input) => {
-        const created: Business = { ...input, id: `b${Date.now()}` };
+      signInWithPassword,
+      signUp: async (input) => {
+        await authApi.register({
+          email: input.email,
+          password: input.password,
+          fullName: input.fullName,
+          phone: input.phone,
+        });
+        await signInWithPassword(input.email, input.password);
+      },
+      createBusiness: async (input) => {
+        const token = state.accessToken;
+        // Demo mode (no token): create locally so the flow still works offline.
+        const created = token
+          ? toBusiness(await businessApi.createBusiness(token, input))
+          : {
+              id: `b${Date.now()}`,
+              name: input.name,
+              category: input.category ?? '',
+              location: input.address ?? '',
+              currency: input.currency ?? 'NPR',
+            };
         setState((s) => ({
           ...s,
           businesses: [...s.businesses, created],
@@ -68,8 +156,32 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         }));
         return created;
       },
+      continueDemo: () =>
+        setState({
+          status: 'signedIn',
+          user: { fullName: 'Shop Owner' },
+          accessToken: null,
+          businesses: seedBusinesses,
+          currentBusiness: seedBusinesses[0] ?? null,
+        }),
+      signOut: async () => {
+        await deleteItem(ACCESS_KEY);
+        await deleteItem(REFRESH_KEY);
+        setState({
+          status: 'signedOut',
+          user: null,
+          accessToken: null,
+          businesses: [],
+          currentBusiness: null,
+        });
+      },
+      selectBusiness: (businessId) =>
+        setState((s) => ({
+          ...s,
+          currentBusiness: s.businesses.find((b) => b.id === businessId) ?? s.currentBusiness,
+        })),
     };
-  }, [state]);
+  }, [state, applySignedIn]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

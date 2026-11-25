@@ -14,20 +14,26 @@ const CURRENCIES = ['NPR — Nepalese Rupee', 'INR — Indian Rupee', 'USD — U
 
 /** M26 · Add business */
 export default function AddBusinessScreen() {
-  const { addBusiness } = useSession();
+  const { createBusiness } = useSession();
   const [name, setName] = useState('');
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [location, setLocation] = useState('');
   const [currency, setCurrency] = useState(CURRENCIES[0]);
+  const [busy, setBusy] = useState(false);
 
-  const submit = () => {
-    addBusiness({
-      name: name.trim() || 'New Business',
-      category: category.split(' / ')[0],
-      location: location.trim() || 'Kathmandu',
-      currency: currency.split(' — ')[0],
-    });
-    router.dismissTo('/(tabs)');
+  const submit = async () => {
+    setBusy(true);
+    try {
+      await createBusiness({
+        name: name.trim() || 'New Business',
+        category: category.split(' / ')[0],
+        address: location.trim() || undefined,
+        currency: currency.split(' — ')[0],
+      });
+      router.dismissTo('/(tabs)');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -39,7 +45,7 @@ export default function AddBusinessScreen() {
       <Field label="Location" placeholder="Municipality, district" value={location} onChangeText={setLocation} />
       <SelectField label="Currency" value={currency} options={CURRENCIES} onChange={setCurrency} />
 
-      <Button label="Create business" onPress={submit} disabled={name.trim().length < 2} />
+      <Button label="Create business" onPress={submit} loading={busy} disabled={name.trim().length < 2} />
       <Text style={{ fontSize: fontSize.xs, color: colors.textSubtle, paddingHorizontal: spacing.xs }}>
         Each business has separate records, settings, AI context and subscription.
       </Text>

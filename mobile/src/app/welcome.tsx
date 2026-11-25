@@ -12,9 +12,7 @@ import { colors, fontSize, fontWeight, spacing } from '@/theme/theme';
 export default function WelcomeScreen() {
   const { continueDemo } = useSession();
 
-  // "I already have an account" — for preview we enter directly; wire to the
-  // backend login screen when running against a live server.
-  const signInExisting = () => {
+  const exploreDemo = () => {
     continueDemo();
     router.replace('/(tabs)');
   };
@@ -37,7 +35,8 @@ export default function WelcomeScreen() {
         </Card>
 
         <Button label="Create an account" onPress={() => router.push('/register')} />
-        <Button label="I already have an account" variant="secondary" onPress={signInExisting} />
+        <Button label="I already have an account" variant="secondary" onPress={() => router.push('/login')} />
+        <Button label="Explore in demo mode" variant="ghost" onPress={exploreDemo} />
 
         <Text style={styles.legal}>By continuing, you agree to our Terms and Privacy Policy.</Text>
       </Screen>

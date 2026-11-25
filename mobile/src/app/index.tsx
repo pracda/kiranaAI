@@ -1,5 +1,5 @@
 import { Redirect, router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { BrandMark } from '@/components/BrandMark';
 import { Button } from '@/components/Button';
 import { OnboardingTop } from '@/components/OnboardingTop';
@@ -18,7 +18,11 @@ export default function SplashScreen() {
         <BrandMark size={72} />
         <Text style={styles.title}>kiranaAI</Text>
         <Text style={styles.tagline}>Your business. Your assistant.</Text>
-        <Button label="Get started" onPress={() => router.push('/welcome')} style={styles.cta} />
+        {status === 'loading' ? (
+          <ActivityIndicator color={colors.primary} style={styles.cta} />
+        ) : (
+          <Button label="Get started" onPress={() => router.push('/welcome')} style={styles.cta} />
+        )}
       </View>
     </View>
   );

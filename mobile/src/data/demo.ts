@@ -2,7 +2,9 @@ import { ApiCustomer, ApiLedgerEntry } from '@/api/customersApi';
 import { ApiExpense } from '@/api/expensesApi';
 import { ApiProduct } from '@/api/products';
 import { ApiPurchase } from '@/api/purchasesApi';
+import { ReportSummary } from '@/api/reportsApi';
 import { ApiSale } from '@/api/salesApi';
+import { ApiPlan, ApiSubscription } from '@/api/subscriptionApi';
 import { ApiSupplier } from '@/api/suppliersApi';
 import { ApiTask } from '@/api/tasksApi';
 import {
@@ -11,6 +13,7 @@ import {
   expenses,
   products,
   purchases,
+  reportSummary,
   sales,
   suppliers,
   tasks,
@@ -110,3 +113,27 @@ export const demoSales: ApiSale[] = sales.map((s) => ({
   status: 'COMPLETED',
   createdAt: s.time,
 }));
+
+export const demoReportSummary: ReportSummary = {
+  period: 'THIS_MONTH',
+  fromDate: '',
+  toDate: '',
+  sales: reportSummary.sales,
+  salesCount: 0,
+  expenses: reportSummary.expenses,
+  grossProfit: reportSummary.grossProfit,
+  grossProfitEstimated: true,
+  creditOutstanding: reportSummary.creditOutstanding,
+  salesTrend: reportSummary.salesTrend,
+};
+
+export const demoPlans: ApiPlan[] = [
+  { code: 'FREE', name: 'Free', priceAmount: 0, currency: 'NPR', billingInterval: 'MONTHLY' },
+  { code: 'BASIC', name: 'Basic', priceAmount: 499, currency: 'NPR', billingInterval: 'MONTHLY' },
+  { code: 'PRO', name: 'Pro', priceAmount: 1499, currency: 'NPR', billingInterval: 'MONTHLY' },
+];
+
+export const demoSubscription: ApiSubscription = {
+  status: 'TRIALING',
+  plan: demoPlans[0],
+};

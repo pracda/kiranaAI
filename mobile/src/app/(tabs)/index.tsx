@@ -3,22 +3,28 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ListRow } from '@/components/ListRow';
+import { ListState } from '@/components/ListState';
 import { Screen } from '@/components/Screen';
 import { SectionCard } from '@/components/SectionCard';
 import { StatCard } from '@/components/StatCard';
-import { dashboard, products } from '@/data/mockData';
+import { useProducts, useReportSummary, useSales } from '@/data/hooks';
 import { formatNpr } from '@/theme/format';
 import { colors, fontSize, fontWeight, radius, spacing } from '@/theme/theme';
 
 /** M06 · Home dashboard */
 export default function HomeScreen() {
-  const lowStock = products.filter((p) => p.status !== 'in_stock');
+  const { data: report, isLoading } = useReportSummary('TODAY');
+  const { data: productData } = useProducts();
+  const { data: salesData } = useSales();
+
+  const lowStock = (productData ?? []).filter((p) => p.status !== 'IN_STOCK');
+  const recentSales = (salesData ?? []).slice(0, 3);
 
   return (
     <Screen>
       <View style={styles.titleRow}>
         <View>
-          <Text style={styles.greeting}>Good morning 👋</Text>
+          <Text style={styles.greeting}>Namaste 👋</Text>
           <Text style={styles.sub}>Here's how your business is doing today</Text>
         </View>
         <View style={styles.todayPill}>
@@ -26,20 +32,17 @@ export default function HomeScreen() {
         </View>
       </View>
 
+      <ListState loading={isLoading && !report} />
+
       <View style={styles.row}>
-        <StatCard
-          label="Sales today"
-          value={formatNpr(dashboard.salesToday)}
-          caption={`↑ ${dashboard.salesChangePct}% vs yesterday`}
-          captionTone="success"
-        />
-        <StatCard label="Expenses" value={formatNpr(dashboard.expensesToday)} caption="Today" />
+        <StatCard label="Sales today" value={formatNpr(report?.sales ?? 0)} caption={`${report?.salesCount ?? 0} sales`} />
+        <StatCard label="Expenses" value={formatNpr(report?.expenses ?? 0)} caption="Today" />
       </View>
       <View style={styles.row}>
-        <StatCard label="Gross profit*" value={formatNpr(dashboard.grossProfit)} caption="Estimated" />
+        <StatCard label="Gross profit*" value={formatNpr(report?.grossProfit ?? 0)} caption="Estimated" />
         <StatCard
           label="Customer credit"
-          value={formatNpr(dashboard.customerCredit)}
+          value={formatNpr(report?.creditOutstanding ?? 0)}
           caption="Outstanding"
           captionTone="warning"
         />
@@ -53,28 +56,38 @@ export default function HomeScreen() {
           </View>
         }
       >
-        {lowStock.map((p, i) => (
+        <ListState empty={lowStock.length === 0} emptyText="Stock levels look healthy." />
+        {lowStock.slice(0, 4).map((p, i) => (
           <ListRow
             key={p.id}
             title={`${p.name}${p.unit ? ` · ${p.unit}` : ''}`}
-            value={p.status === 'out_of_stock' ? 'Out of stock' : `${p.stock} left`}
-            valueTone={p.status === 'out_of_stock' ? 'danger' : 'warning'}
-            last={i === lowStock.length - 1}
+            value={p.status === 'OUT_OF_STOCK' ? 'Out of stock' : `${p.stock} left`}
+            valueTone={p.status === 'OUT_OF_STOCK' ? 'danger' : 'warning'}
+            last={i === Math.min(lowStock.length, 4) - 1}
           />
         ))}
-        <Button
-          label="View inventory"
-          variant="secondary"
-          size="sm"
-          style={styles.inlineBtn}
-          onPress={() => router.push('/(tabs)/stock')}
-        />
+        {lowStock.length > 0 ? (
+          <Button
+            label="View inventory"
+            variant="secondary"
+            size="sm"
+            style={styles.inlineBtn}
+            onPress={() => router.push('/(tabs)/stock')}
+          />
+        ) : null}
       </SectionCard>
 
-      <SectionCard title="Recent activity">
-        <ListRow title="Sale · Sita Store" subtitle="10:32 AM" value={formatNpr(2400)} />
-        <ListRow title="Expense · Transport" subtitle="9:50 AM" value={formatNpr(500)} valueTone="muted" />
-        <ListRow title="Credit received · Ram" subtitle="9:15 AM" value={formatNpr(1000)} valueTone="success" last />
+      <SectionCard title="Recent sales">
+        <ListState empty={recentSales.length === 0} emptyText="No sales yet today." />
+        {recentSales.map((s, i) => (
+          <ListRow
+            key={s.id}
+            title={s.customerName ?? 'Walk-in customer'}
+            subtitle={s.paymentMethod}
+            value={formatNpr(s.total)}
+            last={i === recentSales.length - 1}
+          />
+        ))}
       </SectionCard>
 
       <Card style={styles.aiCard}>
@@ -83,9 +96,7 @@ export default function HomeScreen() {
         <Button label="Talk to kiranaAI" style={styles.inlineBtn} onPress={() => router.push('/(tabs)/ai')} />
       </Card>
 
-      <Text style={styles.footnote}>
-        *Gross profit is an estimate, not a finalized accounting statement.
-      </Text>
+      <Text style={styles.footnote}>*Gross profit is an estimate, not a finalized accounting statement.</Text>
     </Screen>
   );
 }

@@ -4,16 +4,21 @@ import * as expensesApi from '@/api/expensesApi';
 import { newId } from '@/api/ids';
 import * as productsApi from '@/api/products';
 import * as purchasesApi from '@/api/purchasesApi';
+import * as reportsApi from '@/api/reportsApi';
 import * as salesApi from '@/api/salesApi';
+import * as subscriptionApi from '@/api/subscriptionApi';
 import * as suppliersApi from '@/api/suppliersApi';
 import * as tasksApi from '@/api/tasksApi';
 import {
   demoCustomers,
   demoExpenses,
   demoLedger,
+  demoPlans,
   demoProducts,
   demoPurchases,
+  demoReportSummary,
   demoSales,
+  demoSubscription,
   demoSuppliers,
   demoTasks,
 } from './demo';
@@ -65,6 +70,11 @@ export const useSupplier = (id: string) =>
 export const useSupplierLedger = (id: string) =>
   useRead(['supplierLedger', id], (c) => suppliersApi.listSupplierLedger(c, id), []);
 export const usePurchases = () => useRead(['purchases'], purchasesApi.listPurchases, demoPurchases);
+export const useReportSummary = (period: reportsApi.ReportPeriod) =>
+  useRead(['report', period], (c) => reportsApi.getReportSummary(c, period), demoReportSummary);
+export const useSubscription = () =>
+  useRead(['subscription'], subscriptionApi.getSubscription, demoSubscription);
+export const usePlans = () => useRead(['plans'], subscriptionApi.listPlans, demoPlans);
 
 // --- mutations ---
 
@@ -120,3 +130,6 @@ export const useCreatePurchase = () =>
   useWrite((c: Ctx, input: Omit<purchasesApi.CreatePurchaseInput, 'idempotencyKey'>) =>
     purchasesApi.createPurchase(c, { ...input, idempotencyKey: newId() }),
     ['purchases', 'products', 'suppliers']);
+
+export const useChangePlan = () =>
+  useWrite((c: Ctx, planCode: string) => subscriptionApi.changePlan(c, planCode), ['subscription']);

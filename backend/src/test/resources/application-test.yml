@@ -22,3 +22,5 @@ kiranaai:
       issuer: kiranaai-test
       access-token-ttl: PT15M
       refresh-token-ttl: P14D
+    rate-limit:
+      enabled: false

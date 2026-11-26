@@ -15,11 +15,30 @@ export const AI_BASE_URL = resolveAiUrl();
 
 export type ChatMessage = { role: 'user' | 'assistant'; content: string };
 
+export type ActionPreview = {
+  title: string;
+  rows: { label: string; value: string }[];
+  note?: string;
+  total: number;
+  creditAmount: number;
+};
+
+export type ProposedAction = {
+  id: string;
+  type: string;
+  status: 'PROPOSED' | 'EXECUTED' | 'CANCELLED' | 'EXPIRED';
+  preview: ActionPreview;
+  expiresAt: string;
+  resultType?: string;
+  resultId?: string;
+};
+
 export type ChatResponse = {
   reply: string;
   tools_used: string[];
   provider: string;
   grounded: boolean;
+  action: ProposedAction | null;
 };
 
 export async function aiChat(

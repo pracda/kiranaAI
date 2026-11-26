@@ -42,4 +42,5 @@ async def chat(
         tools_used=result.tools_used,
         provider=settings.resolved_provider(),
         grounded=result.grounded,
+        action=result.action,
     )

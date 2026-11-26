@@ -25,6 +25,7 @@ class ChatResult:
     reply: str
     tools_used: list[str] = field(default_factory=list)
     grounded: bool = False
+    action: dict | None = None
 
 
 class Orchestrator(Protocol):

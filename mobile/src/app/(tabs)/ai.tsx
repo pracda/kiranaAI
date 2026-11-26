@@ -15,13 +15,25 @@ import {
 import { ActionReview, ActionReviewCard } from '@/components/ActionReviewCard';
 import { ChatBubble } from '@/components/ChatBubble';
 import { Chip } from '@/components/Chip';
-import { aiChat, ChatMessage } from '@/api/aiApi';
+import { aiChat, ChatMessage, ProposedAction } from '@/api/aiApi';
+import { cancelAiAction, confirmAiAction } from '@/api/aiActions';
+import { ApiError } from '@/api/client';
 import { useSession } from '@/data/session';
 import { colors, fontSize, fontWeight, radius, spacing } from '@/theme/theme';
 
 type Message =
   | { id: string; kind: 'text'; from: 'ai' | 'user'; text: string }
-  | { id: string; kind: 'action'; action: ActionReview; status: 'pending' | 'confirmed' | 'cancelled' };
+  | {
+      id: string;
+      kind: 'action';
+      action: ActionReview;
+      status: 'pending' | 'confirmed' | 'cancelled';
+      actionId?: string;
+    };
+
+function proposalToReview(p: ProposedAction): ActionReview {
+  return { title: p.preview.title, rows: p.preview.rows, note: p.preview.note };
+}
 
 const SAMPLE_ACTION: ActionReview = {
   title: 'Record a sale for Ram Sharma',
@@ -47,24 +59,61 @@ const INITIAL: Message[] = [
 
 const QUICK = ["Today's sales", 'Low stock', 'Who owes me?'];
 
+const VOICE_SAMPLES = [
+  'Ram lai 2 kg rice udharo',
+  'sell 3 kg rice cash',
+  'kun saman kam cha?',
+];
+
 /** M07 · AI Assistant */
 export default function AiScreen() {
   const { currentBusiness, accessToken } = useSession();
   const [messages, setMessages] = useState<Message[]>(INITIAL);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [voiceIdx, setVoiceIdx] = useState(0);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  // Voice input places the transcript into the editable field for review before
+  // sending (never auto-sent). A real speech-to-text provider fills this in; the
+  // samples below stand in until one is configured.
+  const startVoice = () => {
+    setInput(VOICE_SAMPLES[voiceIdx % VOICE_SAMPLES.length]);
+    setVoiceIdx((i) => i + 1);
+  };
 
   const scrollToEnd = () => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 60);
 
-  const resolveAction = (id: string, status: 'confirmed' | 'cancelled') => {
-    setMessages((prev) =>
-      prev.map((m) => (m.id === id && m.kind === 'action' ? { ...m, status } : m)),
-    );
-  };
+  const setStatus = (id: string, status: 'confirmed' | 'cancelled') =>
+    setMessages((prev) => prev.map((m) => (m.id === id && m.kind === 'action' ? { ...m, status } : m)));
 
   const reply = (text: string) =>
     setMessages((prev) => [...prev, { id: `a${Date.now()}`, kind: 'text', from: 'ai', text }]);
+
+  const resolveAction = async (id: string, status: 'confirmed' | 'cancelled') => {
+    const msg = messages.find((m) => m.id === id && m.kind === 'action') as
+      | Extract<Message, { kind: 'action' }>
+      | undefined;
+
+    // Live proposal: the owner's confirmation is what executes the write.
+    if (msg?.actionId && accessToken && currentBusiness) {
+      const ctx = { accessToken, businessId: currentBusiness.id };
+      try {
+        if (status === 'confirmed') {
+          await confirmAiAction(ctx, msg.actionId);
+        } else {
+          await cancelAiAction(ctx, msg.actionId);
+        }
+        setStatus(id, status);
+      } catch (e) {
+        reply(e instanceof ApiError ? e.message : 'Could not complete that action.');
+      }
+      return;
+    }
+
+    // Demo seed card (no backend id).
+    setStatus(id, status);
+  };
 
   const send = async (text: string) => {
     const value = text.trim();
@@ -91,6 +140,18 @@ export default function AiScreen() {
         [...history, { role: 'user', content: value }],
       );
       reply(res.reply);
+      if (res.action && res.action.status === 'PROPOSED') {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `act${Date.now()}`,
+            kind: 'action',
+            action: proposalToReview(res.action as ProposedAction),
+            status: 'pending',
+            actionId: (res.action as ProposedAction).id,
+          },
+        ]);
+      }
     } catch {
       reply('Sorry, I couldn’t reach the assistant service. Please try again.');
     } finally {
@@ -167,7 +228,7 @@ export default function AiScreen() {
             <Ionicons name="arrow-forward" size={18} color={colors.onPrimary} />
           )}
         </Pressable>
-        <Pressable style={styles.micBtn} accessibilityLabel="Voice input">
+        <Pressable style={styles.micBtn} onPress={startVoice} accessibilityLabel="Voice input">
           <Ionicons name="mic-outline" size={20} color={colors.primary} />
         </Pressable>
       </View>

@@ -28,3 +28,5 @@ class ChatResponse(BaseModel):
     tools_used: list[str] = Field(default_factory=list)
     provider: str
     grounded: bool
+    # A proposed write action awaiting the owner's confirmation (or None).
+    action: dict | None = None

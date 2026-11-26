@@ -31,6 +31,24 @@ class BackendClient:
             raise BackendError(response.status_code, f"Backend {response.status_code} for {path}")
         return response.json()
 
+    async def _post(self, path: str, context: RequestContext, body: dict) -> Any:
+        async with httpx.AsyncClient(base_url=self._base_url, timeout=self._timeout) as client:
+            response = await client.post(path, headers=context.auth_headers(), json=body)
+        if response.status_code >= 400:
+            message = f"Backend {response.status_code} for {path}"
+            try:
+                data = response.json()
+                if isinstance(data, dict) and data.get("message"):
+                    message = data["message"]
+            except Exception:
+                pass
+            raise BackendError(response.status_code, message)
+        return response.json()
+
+    async def propose_sale(self, context: RequestContext, body: dict) -> dict:
+        """Ask the backend to validate, price, and stage a sale for confirmation."""
+        return await self._post("/api/v1/ai-actions/sales/propose", context, body)
+
     async def list_products(self, context: RequestContext) -> list[dict]:
         return await self._get("/api/v1/products", context)
 

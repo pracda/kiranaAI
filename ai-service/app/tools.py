@@ -180,11 +180,61 @@ TOOLS: dict[str, Tool] = {
 }
 
 
+# --- write-action proposal (owner confirms before anything changes) ---
+
+PROPOSE_SALE_SPEC = {
+    "name": "propose_sale",
+    "description": "Propose recording a sale for the owner to confirm. This does NOT "
+    "record anything — it returns a priced preview the owner must approve. Use when the "
+    "user wants to sell/record items. The backend prices it and checks stock.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "customer_name": {"type": "string", "description": "Customer name, if on credit or named."},
+            "payment_method": {
+                "type": "string",
+                "enum": ["cash", "qr", "bank", "credit"],
+                "description": "How it is paid; 'credit' is udhar.",
+            },
+            "items": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "product_name": {"type": "string"},
+                        "quantity": {"type": "number"},
+                    },
+                    "required": ["product_name", "quantity"],
+                },
+            },
+        },
+        "required": ["items", "payment_method"],
+    },
+}
+
+
+async def run_propose_sale(ctx: RequestContext, backend: BackendClient, args: dict) -> dict:
+    body: dict = {
+        "items": [
+            {"productName": it.get("product_name"), "quantity": it.get("quantity")}
+            for it in args.get("items", [])
+        ],
+        "paymentMethod": args.get("payment_method", "cash"),
+    }
+    if args.get("customer_name"):
+        body["customerName"] = args["customer_name"]
+    return await backend.propose_sale(ctx, body)
+
+
 def anthropic_tool_specs() -> list[dict]:
-    return [{"name": t.name, "description": t.description, "input_schema": t.input_schema} for t in TOOLS.values()]
+    specs = [{"name": t.name, "description": t.description, "input_schema": t.input_schema} for t in TOOLS.values()]
+    specs.append(PROPOSE_SALE_SPEC)
+    return specs
 
 
 async def execute_tool(name: str, ctx: RequestContext, backend: BackendClient, args: dict) -> dict:
+    if name == "propose_sale":
+        return await run_propose_sale(ctx, backend, args or {})
     tool = TOOLS.get(name)
     if tool is None:
         return {"error": f"Unknown tool: {name}"}

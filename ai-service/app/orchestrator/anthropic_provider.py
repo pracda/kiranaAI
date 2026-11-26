@@ -2,7 +2,7 @@ import json
 
 import anthropic
 
-from ..backend_client import BackendClient
+from ..backend_client import BackendClient, BackendError
 from ..config import Settings
 from ..context import RequestContext
 from ..schemas import ChatMessage
@@ -32,6 +32,7 @@ class AnthropicOrchestrator:
     ) -> ChatResult:
         api_messages: list[dict] = [{"role": m.role, "content": m.content} for m in messages]
         tools_used: list[str] = []
+        action: dict | None = None
 
         for _ in range(_MAX_TURNS):
             response = await self._client.messages.create(
@@ -44,7 +45,7 @@ class AnthropicOrchestrator:
 
             if response.stop_reason != "tool_use":
                 text = "".join(b.text for b in response.content if b.type == "text").strip()
-                return ChatResult(reply=text, tools_used=tools_used, grounded=bool(tools_used))
+                return ChatResult(reply=text, tools_used=tools_used, grounded=bool(tools_used), action=action)
 
             api_messages.append({"role": "assistant", "content": response.content})
             tool_results = []
@@ -52,13 +53,19 @@ class AnthropicOrchestrator:
                 if block.type != "tool_use":
                     continue
                 tools_used.append(block.name)
-                result = await execute_tool(block.name, context, backend, dict(block.input or {}))
+                # A validation/clarification error is fed back so the model can ask,
+                # rather than failing the whole request.
+                try:
+                    result = await execute_tool(block.name, context, backend, dict(block.input or {}))
+                except BackendError as exc:
+                    if exc.status_code in (400, 409):
+                        result = {"error": str(exc)}
+                    else:
+                        raise
+                if block.name == "propose_sale" and "error" not in result:
+                    action = result
                 tool_results.append(
-                    {
-                        "type": "tool_result",
-                        "tool_use_id": block.id,
-                        "content": json.dumps(result),
-                    }
+                    {"type": "tool_result", "tool_use_id": block.id, "content": json.dumps(result)}
                 )
             api_messages.append({"role": "user", "content": tool_results})
 
@@ -66,4 +73,5 @@ class AnthropicOrchestrator:
             reply="I couldn't complete that request. Please try rephrasing.",
             tools_used=tools_used,
             grounded=bool(tools_used),
+            action=action,
         )

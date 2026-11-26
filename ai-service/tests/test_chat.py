@@ -1,3 +1,5 @@
+import json
+
 import respx
 from httpx import Response
 
@@ -52,3 +54,48 @@ def test_backend_forbidden_maps_to_403(client):
 
     res = client.post("/ai/chat", json={"message": "show my stock"}, headers=AUTH_HEADERS)
     assert res.status_code == 403
+
+
+PROPOSAL = {
+    "id": "act-1",
+    "type": "RECORD_SALE",
+    "status": "PROPOSED",
+    "preview": {"title": "Record a sale", "rows": [], "note": "", "total": 500, "creditAmount": 0},
+    "expiresAt": "2026-11-25T12:00:00Z",
+    "resultType": None,
+    "resultId": None,
+}
+
+
+@respx.mock
+def test_sale_instruction_returns_a_proposal(client):
+    route = respx.post(f"{BACKEND}/api/v1/ai-actions/sales/propose").mock(
+        return_value=Response(201, json=PROPOSAL)
+    )
+
+    res = client.post("/ai/chat", json={"message": "sell 5 rice to Ram on cash"}, headers=AUTH_HEADERS)
+    body = res.json()
+
+    assert body["tools_used"] == ["propose_sale"]
+    assert body["action"]["id"] == "act-1"
+    assert body["action"]["status"] == "PROPOSED"
+
+    # The parsed instruction is forwarded to the backend to price and validate.
+    sent = json.loads(route.calls.last.request.content)
+    assert sent["items"][0]["productName"] == "rice"
+    assert sent["items"][0]["quantity"] == 5
+    assert sent["paymentMethod"] == "cash"
+    assert sent["customerName"] == "Ram"
+
+
+@respx.mock
+def test_proposal_validation_error_asks_to_clarify(client):
+    respx.post(f"{BACKEND}/api/v1/ai-actions/sales/propose").mock(
+        return_value=Response(400, json={"message": "No product matches \"xyz\". Which product did you mean?"})
+    )
+
+    res = client.post("/ai/chat", json={"message": "sell 2 xyz"}, headers=AUTH_HEADERS)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["action"] is None
+    assert "which product" in body["reply"].lower()

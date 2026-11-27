@@ -11,7 +11,7 @@ _ROUTES: list[tuple[tuple[str, ...], str]] = [
     (("low stock", "kam", "sakiyo", "reorder", "out of stock"), "get_inventory_low"),
     (("stock", "inventory", "product", "saman"), "get_inventory"),
     (("udhar", "credit", "owe", "owes", "kasle", "baki", "lenu"), "get_credit"),
-    (("sales report", "total sales", "bikri", "becheko", "revenue", "kati bhayo"), "get_sales"),
+    (("sales", "sale ", "total sale", "bikri", "becheko", "revenue", "kati bhayo", "how much did i sell"), "get_sales"),
     (("expense", "kharcha", "spent", "spend", "cost"), "get_expenses"),
     (("supplier", "vendor", "aapurti", "payable"), "get_suppliers"),
 ]

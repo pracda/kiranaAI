@@ -1,6 +1,7 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import * as authApi from '@/api/auth';
 import * as businessApi from '@/api/businesses';
+import { setTokenRefresher } from '@/api/client';
 import { businesses as seedBusinesses } from './mockData';
 import { deleteItem, getItem, setItem } from './storage';
 import { Business } from './types';
@@ -106,6 +107,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       active = false;
     };
   }, [applySignedIn]);
+
+  // Register a silent-refresh handler the API client calls on a 401.
+  useEffect(() => {
+    setTokenRefresher(async () => {
+      const refreshToken = await getItem(REFRESH_KEY);
+      if (!refreshToken) return null;
+      try {
+        const tokens = await authApi.refresh(refreshToken);
+        await setItem(ACCESS_KEY, tokens.accessToken);
+        await setItem(REFRESH_KEY, tokens.refreshToken);
+        setState((s) => ({ ...s, accessToken: tokens.accessToken }));
+        return tokens.accessToken;
+      } catch {
+        await deleteItem(ACCESS_KEY);
+        await deleteItem(REFRESH_KEY);
+        setState((s) => ({ ...s, status: 'signedOut', user: null, accessToken: null, currentBusiness: null }));
+        return null;
+      }
+    });
+    return () => setTokenRefresher(null);
+  }, []);
 
   const value = useMemo<SessionContextValue>(() => {
     const signInWithPassword = async (email: string, password: string) => {

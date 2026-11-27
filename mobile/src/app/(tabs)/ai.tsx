@@ -35,26 +35,13 @@ function proposalToReview(p: ProposedAction): ActionReview {
   return { title: p.preview.title, rows: p.preview.rows, note: p.preview.note };
 }
 
-const SAMPLE_ACTION: ActionReview = {
-  title: 'Record a sale for Ram Sharma',
-  rows: [
-    { label: 'Product', value: 'Rice · 5 kg' },
-    { label: 'Total', value: 'NPR 750' },
-    { label: 'Payment', value: 'Credit / Udharo' },
-  ],
-  note: "This will update sales, inventory, and Ram's credit balance.",
-};
-
 const INITIAL: Message[] = [
-  { id: 'm1', kind: 'text', from: 'ai', text: 'Namaste! I’m your business assistant. What would you like to do today?' },
-  { id: 'm2', kind: 'text', from: 'user', text: 'Ram Sharma le 5 kg rice udharo lagyo.' },
   {
-    id: 'm3',
+    id: 'm1',
     kind: 'text',
     from: 'ai',
-    text: 'I understood: Ram Sharma received 5 kg of rice on credit. The proposed sale total is NPR 750. Would you like to review it?',
+    text: 'Namaste! I’m your business assistant. Ask about your sales, stock or udhar — or tell me to record a sale, e.g. "sell 5 kg rice to Ram on credit".',
   },
-  { id: 'm4', kind: 'action', action: SAMPLE_ACTION, status: 'pending' },
 ];
 
 const QUICK = ["Today's sales", 'Low stock', 'Who owes me?'];

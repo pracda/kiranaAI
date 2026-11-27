@@ -112,6 +112,7 @@ export default function LedgerScreen() {
               />
             ))}
           </Card>
+          <Button label="+ Add expense" onPress={() => router.push('/expense/new')} />
         </>
       )}
 

@@ -1,24 +1,35 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { ListRow } from '@/components/ListRow';
+import { ListState } from '@/components/ListState';
 import { Screen } from '@/components/Screen';
 import { ScreenTitle } from '@/components/ScreenTitle';
-import { tasks } from '@/data/mockData';
+import { ApiTask } from '@/api/tasksApi';
+import { useTasks, useUpdateTask } from '@/data/hooks';
 import { colors, fontSize, fontWeight, spacing } from '@/theme/theme';
 
-const FILTERS = [
-  { key: 'todo', label: 'To-do' },
-  { key: 'to-order', label: 'To-order' },
-  { key: 'follow-up', label: 'Follow-ups' },
-] as const;
+const FILTERS: { key: ApiTask['bucket']; label: string }[] = [
+  { key: 'TODO', label: 'To-do' },
+  { key: 'TO_ORDER', label: 'To-order' },
+  { key: 'FOLLOW_UP', label: 'Follow-ups' },
+];
 
 /** M21 · Task manager */
 export default function TasksScreen() {
-  const [active, setActive] = useState<string | null>(null);
+  const [active, setActive] = useState<ApiTask['bucket'] | null>(null);
+  const { data, isLoading, isError } = useTasks();
+  const updateTask = useUpdateTask();
+
+  const tasks = data ?? [];
   const filtered = active ? tasks.filter((t) => t.bucket === active) : tasks;
+  const doneCount = tasks.filter((t) => t.done).length;
+
+  const toggle = (t: ApiTask) =>
+    updateTask.mutate({ id: t.id, title: t.title, dueOn: t.dueOn, priority: t.priority, bucket: t.bucket, done: !t.done });
 
   return (
     <Screen>
@@ -35,24 +46,37 @@ export default function TasksScreen() {
         ))}
       </View>
 
-      <Button label="+ Add task" style={styles.addBtn} onPress={() => {}} />
+      <Button label="+ Add task" style={styles.addBtn} onPress={() => router.push('/task/new')} />
 
       <Card>
+        <ListState
+          loading={isLoading}
+          error={isError}
+          empty={!isLoading && filtered.length === 0}
+          emptyText="No tasks yet. Add your first follow-up."
+        />
         {filtered.map((t, i) => (
-          <ListRow
-            key={t.id}
-            title={t.title}
-            value={t.priority === 'high' ? `${t.due} · High` : t.due}
-            valueTone={t.priority === 'high' ? 'danger' : 'muted'}
-            last={i === filtered.length - 1}
-          />
+          <Pressable key={t.id} onPress={() => toggle(t)}>
+            <ListRow
+              title={t.done ? `✓ ${t.title}` : t.title}
+              subtitle={t.done ? 'Completed' : undefined}
+              subtitleTone="success"
+              value={t.priority === 'HIGH' ? `${t.dueOn ?? ''} · High` : (t.dueOn ?? undefined)}
+              valueTone={t.priority === 'HIGH' ? 'danger' : 'muted'}
+              last={i === filtered.length - 1}
+            />
+          </Pressable>
         ))}
       </Card>
 
       <Card>
-        <View>
-          <ListRow title="Completed today" subtitle="Tasks completed" value="3 / 5" valueTone="success" last />
-        </View>
+        <ListRow
+          title="Completed"
+          subtitle="Tap a task to toggle"
+          value={`${doneCount} / ${tasks.length}`}
+          valueTone="success"
+          last
+        />
       </Card>
     </Screen>
   );

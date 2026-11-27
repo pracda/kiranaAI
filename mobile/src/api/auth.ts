@@ -30,3 +30,7 @@ export function login(input: { email: string; password: string }): Promise<Token
 export function me(accessToken: string): Promise<UserResponse> {
   return apiRequest<UserResponse>('/api/v1/auth/me', { accessToken });
 }
+
+export function refresh(refreshToken: string): Promise<TokenResponse> {
+  return apiRequest<TokenResponse>('/api/v1/auth/refresh', { method: 'POST', body: { refreshToken } });
+}

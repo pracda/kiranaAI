@@ -1,9 +1,21 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { api, Business, User } from "./api";
+import { api, Business, setTokenRefresher, User } from "./api";
 
 const KEY = "kiranaai.web.token";
+const REFRESH_KEY = "kiranaai.web.refreshToken";
+
+const getStored = (k: string) => (typeof window !== "undefined" ? window.localStorage.getItem(k) : null);
+const setStored = (k: string, v: string) => {
+  if (typeof window !== "undefined") window.localStorage.setItem(k, v);
+};
+const clearStored = () => {
+  if (typeof window !== "undefined") {
+    window.localStorage.removeItem(KEY);
+    window.localStorage.removeItem(REFRESH_KEY);
+  }
+};
 
 type Status = "loading" | "signedOut" | "signedIn";
 
@@ -47,7 +59,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const token = typeof window !== "undefined" ? window.localStorage.getItem(KEY) : null;
+    const token = getStored(KEY);
     if (!token) {
       setState((s) => ({ ...s, status: "signedOut" }));
       return;
@@ -55,15 +67,36 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     Promise.all([api.me(token), api.listBusinesses(token)])
       .then(([user, businesses]) => enter(user, token, businesses))
       .catch(() => {
-        window.localStorage.removeItem(KEY);
+        clearStored();
         setState((s) => ({ ...s, status: "signedOut" }));
       });
   }, [enter]);
 
+  // Register a silent-refresh handler the API client calls on a 401.
+  useEffect(() => {
+    setTokenRefresher(async () => {
+      const refreshToken = getStored(REFRESH_KEY);
+      if (!refreshToken) return null;
+      try {
+        const tokens = await api.refresh(refreshToken);
+        setStored(KEY, tokens.accessToken);
+        setStored(REFRESH_KEY, tokens.refreshToken);
+        setState((s) => ({ ...s, accessToken: tokens.accessToken }));
+        return tokens.accessToken;
+      } catch {
+        clearStored();
+        setState({ status: "signedOut", user: null, accessToken: null, businesses: [], currentBusiness: null });
+        return null;
+      }
+    });
+    return () => setTokenRefresher(null);
+  }, []);
+
   const value = useMemo<SessionValue>(() => {
     const doSignIn = async (email: string, password: string) => {
       const tokens = await api.login({ email, password });
-      window.localStorage.setItem(KEY, tokens.accessToken);
+      setStored(KEY, tokens.accessToken);
+      setStored(REFRESH_KEY, tokens.refreshToken);
       const [user, businesses] = await Promise.all([
         api.me(tokens.accessToken),
         api.listBusinesses(tokens.accessToken),
@@ -80,7 +113,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         await doSignIn(b.email, b.password);
       },
       signOut: () => {
-        window.localStorage.removeItem(KEY);
+        clearStored();
         setState({ status: "signedOut", user: null, accessToken: null, businesses: [], currentBusiness: null });
       },
       selectBusiness: (id) =>

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -11,7 +11,8 @@ import { colors, fontSize, fontWeight, spacing } from '@/theme/theme';
 
 /** M05 · Business switcher */
 export default function SwitchScreen() {
-  const { businesses, selectBusiness } = useSession();
+  const { businesses, selectBusiness, status } = useSession();
+  const restoring = status === 'loading';
 
   const open = (id: string) => {
     selectBusiness(id);
@@ -28,6 +29,8 @@ export default function SwitchScreen() {
       <Screen>
         <ScreenTitle title="Your businesses" subtitle="Choose which business to manage" />
 
+        {restoring ? <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.xxl }} /> : null}
+
         {businesses.map((b) => (
           <Card key={b.id} style={styles.row}>
             <View style={styles.rowText}>
@@ -40,13 +43,15 @@ export default function SwitchScreen() {
           </Card>
         ))}
 
-        <Card style={styles.row}>
-          <View style={styles.rowText}>
-            <Text style={styles.name}>New business</Text>
-            <Text style={styles.meta}>Add another business</Text>
-          </View>
-          <Button label="+ Add" variant="secondary" size="sm" onPress={() => router.push('/add-business')} />
-        </Card>
+        {!restoring ? (
+          <Card style={styles.row}>
+            <View style={styles.rowText}>
+              <Text style={styles.name}>New business</Text>
+              <Text style={styles.meta}>Add another business</Text>
+            </View>
+            <Button label="+ Add" variant="secondary" size="sm" onPress={() => router.push('/add-business')} />
+          </Card>
+        ) : null}
       </Screen>
     </View>
   );

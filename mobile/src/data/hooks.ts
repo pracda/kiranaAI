@@ -113,6 +113,10 @@ export const useCreateTask = () =>
   useWrite((c: Ctx, input: Parameters<typeof tasksApi.createTask>[1]) =>
     tasksApi.createTask(c, input), ['tasks']);
 
+export const useUpdateTask = () =>
+  useWrite((c: Ctx, input: { id: string } & Parameters<typeof tasksApi.updateTask>[2]) =>
+    tasksApi.updateTask(c, input.id, input), ['tasks']);
+
 export const useCreateSale = () =>
   useWrite((c: Ctx, input: Omit<salesApi.CreateSaleInput, 'idempotencyKey'>) =>
     salesApi.createSale(c, { ...input, idempotencyKey: newId() }),

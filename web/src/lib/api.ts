@@ -19,7 +19,31 @@ type Options = {
   accessToken?: string;
   businessId?: string;
   base?: string;
+  /** Internal: set after a refresh retry so we don't loop. */
+  retried?: boolean;
 };
+
+/**
+ * Silent token refresh. The session registers a refresher; on a 401 for an
+ * authenticated call we get a fresh access token once (deduped) and retry.
+ */
+type TokenRefresher = () => Promise<string | null>;
+let refresher: TokenRefresher | null = null;
+let refreshing: Promise<string | null> | null = null;
+
+export function setTokenRefresher(fn: TokenRefresher | null): void {
+  refresher = fn;
+}
+
+function refreshAccessToken(): Promise<string | null> {
+  if (!refresher) return Promise.resolve(null);
+  if (!refreshing) {
+    refreshing = refresher().finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
+}
 
 export async function request<T>(path: string, opts: Options = {}): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -31,6 +55,15 @@ export async function request<T>(path: string, opts: Options = {}): Promise<T> {
     headers,
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
+
+  // Access token expired: refresh once and retry.
+  if (res.status === 401 && opts.accessToken && !opts.retried) {
+    const fresh = await refreshAccessToken();
+    if (fresh) {
+      return request<T>(path, { ...opts, accessToken: fresh, retried: true });
+    }
+  }
+
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;
   if (!res.ok) {
@@ -107,6 +140,8 @@ export const api = {
     request<User>("/api/v1/auth/register", { method: "POST", body: b }),
   login: (b: { email: string; password: string }) =>
     request<Tokens>("/api/v1/auth/login", { method: "POST", body: b }),
+  refresh: (refreshToken: string) =>
+    request<Tokens>("/api/v1/auth/refresh", { method: "POST", body: { refreshToken } }),
   me: (t: string) => request<User>("/api/v1/auth/me", { accessToken: t }),
   listBusinesses: (t: string) => request<Business[]>("/api/v1/businesses", { accessToken: t }),
   createBusiness: (t: string, b: { name: string; category?: string; address?: string }) =>

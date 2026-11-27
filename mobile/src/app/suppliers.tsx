@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { Text } from 'react-native';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -23,7 +24,7 @@ export default function SuppliersScreen() {
       <ScreenTitle
         title="Suppliers"
         subtitle="Manage your vendors"
-        right={<Button label="+ Add" size="sm" onPress={() => {}} />}
+        right={<Button label="+ Add" size="sm" onPress={() => router.push('/supplier/new')} />}
       />
       <Field placeholder="Search supplier" value={query} onChangeText={setQuery} style={{ marginBottom: 0 }} />
       <Card>

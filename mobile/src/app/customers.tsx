@@ -28,7 +28,7 @@ export default function CustomersScreen() {
       <ScreenTitle
         title="Customers"
         subtitle="People who buy from you"
-        right={<Button label="+ Add" size="sm" onPress={() => {}} />}
+        right={<Button label="+ Add" size="sm" onPress={() => router.push('/customer/new')} />}
       />
 
       <Field placeholder="Search name or phone" value={query} onChangeText={setQuery} style={{ marginBottom: 0 }} />

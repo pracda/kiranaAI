@@ -36,10 +36,34 @@ type RequestOptions = {
   accessToken?: string;
   businessId?: string;
   signal?: AbortSignal;
+  /** Internal: set after a refresh retry so we don't loop. */
+  retried?: boolean;
 };
 
+/**
+ * Silent token refresh. The session registers a refresher; on a 401 for an
+ * authenticated call we get a fresh access token once (deduped) and retry.
+ */
+type TokenRefresher = () => Promise<string | null>;
+let refresher: TokenRefresher | null = null;
+let refreshing: Promise<string | null> | null = null;
+
+export function setTokenRefresher(fn: TokenRefresher | null): void {
+  refresher = fn;
+}
+
+function refreshAccessToken(): Promise<string | null> {
+  if (!refresher) return Promise.resolve(null);
+  if (!refreshing) {
+    refreshing = refresher().finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
+}
+
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, accessToken, businessId, signal } = options;
+  const { method = 'GET', body, accessToken, businessId, signal, retried } = options;
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   if (businessId) headers['X-Business-Id'] = businessId;
@@ -50,6 +74,14 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     body: body ? JSON.stringify(body) : undefined,
     signal,
   });
+
+  // Access token expired: refresh once and retry.
+  if (res.status === 401 && accessToken && !retried) {
+    const fresh = await refreshAccessToken();
+    if (fresh) {
+      return apiRequest<T>(path, { ...options, accessToken: fresh, retried: true });
+    }
+  }
 
   const text = await res.text();
   const data = text ? (JSON.parse(text) as unknown) : null;

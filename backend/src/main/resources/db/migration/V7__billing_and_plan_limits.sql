@@ -16,6 +16,9 @@ VALUES (gen_random_uuid(), 'FREE', 'Free', 0.0000, 'NPR', 'MONTHLY', TRUE,
         40, 1, 20, now(), now(), 0)
 ON CONFLICT (code) DO NOTHING;
 
+-- Set limits explicitly on every tier so the values are correct whether the plan
+-- was just inserted or already existed (ON CONFLICT above skips existing rows).
+UPDATE plan SET product_limit = 40,   staff_limit = 1,  ai_monthly_quota = 20  WHERE code = 'FREE';
 UPDATE plan SET product_limit = 500,  staff_limit = 3,  ai_monthly_quota = 500 WHERE code = 'BASIC';
 UPDATE plan SET product_limit = -1,   staff_limit = -1, ai_monthly_quota = -1  WHERE code = 'PRO';
 

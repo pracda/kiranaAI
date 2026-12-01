@@ -112,11 +112,19 @@ live account against the running backend.
 - Pro now shows **CURRENT PLAN · ACTIVE**
 - Free becomes a downgrade option ("Switch to Free")
 
-> **Note on the web app:** the Next.js web UI currently fails to hydrate under its
-> pinned Next version due to a pre-existing `Date.now()`-in-a-client-component
-> prerender error in `@tanstack/react-query`'s `QueryClient` (unrelated to
-> billing — it blocks every route). Tracked separately; the mobile app and the
-> API layer fully exercise the billing feature.
+**Web app — same screen, after the hydration fix below:**
+
+![Web subscription page](billing-img/03-web-subscription.jpg)
+
+> **Web hydration bug — found during this test and fixed.** The Next.js web UI
+> was stuck on "Loading…" on every route. Root cause: `cacheComponents: true`
+> in `next.config.ts` enabled Next 16's strict static-shell prerender, which
+> rejects runtime values like `Date.now()` in the client provider tree
+> (TanStack Query / session), breaking hydration app-wide. This is an
+> authenticated client SPA with no static shell and no `use cache` usage, so
+> the option was removed. Verified after the fix: all routes return `200`, the
+> dev-server log shows **zero** `Date.now` prerender errors, and login →
+> dashboard → subscription all render (screenshot above).
 
 ---
 

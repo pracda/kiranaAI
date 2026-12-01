@@ -67,9 +67,15 @@ class SubscriptionLifecycleTest {
         assertThat(current.get("status").asText()).isEqualTo("TRIALING");
         assertThat(current.get("plan").get("code").asText()).isEqualTo("FREE");
 
-        // Upgrade to PRO.
-        mvc.perform(post("/api/v1/subscription").header("Authorization", "Bearer " + token).header(BIZ, biz)
+        // Upgrade to PRO (a paid plan) through checkout → verify.
+        MvcResult checkout = mvc.perform(post("/api/v1/subscription/checkout")
+                        .header("Authorization", "Bearer " + token).header(BIZ, biz)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"planCode\":\"PRO\"}"))
+                .andExpect(status().isOk()).andReturn();
+        String paymentId = om.readTree(checkout.getResponse().getContentAsString()).get("paymentId").asText();
+        mvc.perform(post("/api/v1/subscription/verify")
+                        .header("Authorization", "Bearer " + token).header(BIZ, biz)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"paymentId\":\"" + paymentId + "\"}"))
                 .andExpect(status().isOk());
 
         JsonNode after = om.readTree(getBody(token, biz, "/api/v1/subscription"));

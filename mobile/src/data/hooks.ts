@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Linking } from 'react-native';
 import * as customersApi from '@/api/customersApi';
 import * as expensesApi from '@/api/expensesApi';
 import { newId } from '@/api/ids';
@@ -135,5 +136,29 @@ export const useCreatePurchase = () =>
     purchasesApi.createPurchase(c, { ...input, idempotencyKey: newId() }),
     ['purchases', 'products', 'suppliers']);
 
-export const useChangePlan = () =>
-  useWrite((c: Ctx, planCode: string) => subscriptionApi.changePlan(c, planCode), ['subscription']);
+/**
+ * Switches to a plan. Free plans activate directly; paid plans run the
+ * checkout → verify flow. The sandbox gateway auto-completes the payment; a real
+ * gateway (Khalti) returns a hosted-pay URL, which we open in the browser.
+ */
+export const useUpgradePlan = () => {
+  const { live, ctx } = useCtx();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (planCode: string) => {
+      if (!live) return null;
+      const c = ctx as Ctx;
+      const checkout = await subscriptionApi.checkout(c, planCode);
+      if (checkout.status === 'COMPLETED' || !checkout.paymentId) return checkout;
+      if (checkout.provider !== 'sandbox' && checkout.paymentUrl) {
+        await Linking.openURL(checkout.paymentUrl);
+        return checkout;
+      }
+      await subscriptionApi.verifyPayment(c, checkout.paymentId);
+      return checkout;
+    },
+    onSuccess: () => {
+      if (live) qc.invalidateQueries({ queryKey: ['subscription'] });
+    },
+  });
+};

@@ -6,6 +6,9 @@ export type ApiPlan = {
   priceAmount: number;
   currency: string;
   billingInterval: string;
+  productLimit: number;
+  staffLimit: number;
+  aiMonthlyQuota: number;
 };
 
 export type ApiSubscription = {
@@ -13,6 +16,22 @@ export type ApiSubscription = {
   plan: ApiPlan | null;
   currentPeriodStart?: string;
   currentPeriodEnd?: string;
+};
+
+export type PaymentStatus = 'PENDING' | 'COMPLETED' | 'FAILED' | 'CANCELED' | 'EXPIRED';
+
+export type ApiCheckout = {
+  paymentId: string | null;
+  provider: string;
+  status: PaymentStatus;
+  paymentUrl: string | null;
+  providerRef: string | null;
+  subscription: ApiSubscription | null;
+};
+
+export type ApiVerifyResult = {
+  status: PaymentStatus;
+  subscription: ApiSubscription | null;
 };
 
 type Ctx = { accessToken: string; businessId: string };
@@ -31,5 +50,23 @@ export function changePlan({ accessToken, businessId }: Ctx, planCode: string) {
     accessToken,
     businessId,
     body: { planCode },
+  });
+}
+
+export function checkout({ accessToken, businessId }: Ctx, planCode: string) {
+  return apiRequest<ApiCheckout>('/api/v1/subscription/checkout', {
+    method: 'POST',
+    accessToken,
+    businessId,
+    body: { planCode },
+  });
+}
+
+export function verifyPayment({ accessToken, businessId }: Ctx, paymentId: string) {
+  return apiRequest<ApiVerifyResult>('/api/v1/subscription/verify', {
+    method: 'POST',
+    accessToken,
+    businessId,
+    body: { paymentId },
   });
 }

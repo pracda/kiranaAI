@@ -43,4 +43,16 @@ public class Plan extends BaseEntity {
 
     @Column(name = "active", nullable = false)
     private boolean active = true;
+
+    /** Max active products allowed. -1 = unlimited. */
+    @Column(name = "product_limit", nullable = false)
+    private int productLimit = -1;
+
+    /** Max staff members (incl. owner). -1 = unlimited. */
+    @Column(name = "staff_limit", nullable = false)
+    private int staffLimit = -1;
+
+    /** AI assistant messages allowed per month. -1 = unlimited. */
+    @Column(name = "ai_monthly_quota", nullable = false)
+    private int aiMonthlyQuota = -1;
 }

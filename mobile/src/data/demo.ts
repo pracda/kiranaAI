@@ -128,9 +128,9 @@ export const demoReportSummary: ReportSummary = {
 };
 
 export const demoPlans: ApiPlan[] = [
-  { code: 'FREE', name: 'Free', priceAmount: 0, currency: 'NPR', billingInterval: 'MONTHLY' },
-  { code: 'BASIC', name: 'Basic', priceAmount: 499, currency: 'NPR', billingInterval: 'MONTHLY' },
-  { code: 'PRO', name: 'Pro', priceAmount: 1499, currency: 'NPR', billingInterval: 'MONTHLY' },
+  { code: 'FREE', name: 'Free', priceAmount: 0, currency: 'NPR', billingInterval: 'MONTHLY', productLimit: 40, staffLimit: 1, aiMonthlyQuota: 20 },
+  { code: 'BASIC', name: 'Basic', priceAmount: 499, currency: 'NPR', billingInterval: 'MONTHLY', productLimit: 500, staffLimit: 3, aiMonthlyQuota: 500 },
+  { code: 'PRO', name: 'Pro', priceAmount: 1499, currency: 'NPR', billingInterval: 'MONTHLY', productLimit: -1, staffLimit: -1, aiMonthlyQuota: -1 },
 ];
 
 export const demoSubscription: ApiSubscription = {

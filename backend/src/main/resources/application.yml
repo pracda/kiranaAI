@@ -31,6 +31,15 @@ kiranaai:
   defaults:
     currency: NPR
     timezone: Asia/Kathmandu
+  billing:
+    # 'sandbox' (offline, default) or 'khalti'. Switch to khalti and set a secret
+    # key to collect real payments.
+    provider: ${BILLING_PROVIDER:sandbox}
+    return-url: ${BILLING_RETURN_URL:http://localhost:3000/subscription/callback}
+    website-url: ${BILLING_WEBSITE_URL:http://localhost:3000}
+    khalti:
+      base-url: ${KHALTI_BASE_URL:https://a.khalti.com/api/v2}
+      secret-key: ${KHALTI_SECRET_KEY:}
   security:
     jwt:
       # Override in every real environment. Must be >= 32 bytes for HS256.

@@ -5,6 +5,7 @@ import com.kiranaai.inventory.dto.InventoryDtos.CreateCategoryRequest;
 import com.kiranaai.inventory.dto.InventoryDtos.CreateProductRequest;
 import com.kiranaai.inventory.dto.InventoryDtos.RecordMovementRequest;
 import com.kiranaai.inventory.dto.InventoryDtos.UpdateProductRequest;
+import com.kiranaai.subscription.EntitlementService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -19,13 +20,16 @@ public class InventoryService {
     private final ProductRepository productRepository;
     private final ProductCategoryRepository categoryRepository;
     private final InventoryMovementRepository movementRepository;
+    private final EntitlementService entitlements;
 
     public InventoryService(ProductRepository productRepository,
                             ProductCategoryRepository categoryRepository,
-                            InventoryMovementRepository movementRepository) {
+                            InventoryMovementRepository movementRepository,
+                            EntitlementService entitlements) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.movementRepository = movementRepository;
+        this.entitlements = entitlements;
     }
 
     // --- categories ---
@@ -55,6 +59,7 @@ public class InventoryService {
 
     @Transactional
     public Product createProduct(UUID businessId, UUID userId, CreateProductRequest req) {
+        entitlements.requireCanAddProduct(businessId, productRepository.countByBusinessId(businessId));
         if (StringUtils.hasText(req.sku())
                 && productRepository.existsByBusinessIdAndSkuIgnoreCase(businessId, req.sku().trim())) {
             throw ApiException.conflict("A product with this SKU already exists.");

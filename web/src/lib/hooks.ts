@@ -31,11 +31,28 @@ export function useReportSummary(period: string) {
   });
 }
 
-export function useChangePlan() {
+/**
+ * Switches to a plan. Free plans activate directly; paid plans run the
+ * checkout → verify flow. With the sandbox gateway the payment auto-completes;
+ * a real gateway (Khalti) returns a hosted-pay URL to redirect the payer to.
+ */
+export function useUpgradePlan() {
   const ctx = useCtx();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (planCode: string) => api.changePlan(ctx!, planCode),
+    mutationFn: async (planCode: string) => {
+      const checkout = await api.checkout(ctx!, planCode);
+      // Free plan, or already settled: nothing more to do.
+      if (checkout.status === "COMPLETED" || !checkout.paymentId) return checkout;
+      // Real gateway: hand off to its hosted payment page.
+      if (checkout.provider !== "sandbox" && checkout.paymentUrl) {
+        window.location.href = checkout.paymentUrl;
+        return checkout;
+      }
+      // Sandbox: confirm the payment immediately.
+      await api.verifyPayment(ctx!, checkout.paymentId);
+      return checkout;
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["subscription"] }),
   });
 }

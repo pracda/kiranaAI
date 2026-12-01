@@ -44,14 +44,28 @@ public class SubscriptionService {
     }
 
     /**
-     * Switches the business to a plan by starting a new active subscription period.
-     * History is preserved (a new row, not an edit). Billing collection is out of
-     * scope here; this manages the lifecycle only.
+     * Directly switches the business to a <em>free</em> plan (e.g. a downgrade to
+     * FREE). Paid plans must be purchased through checkout → verify, so this
+     * rejects them rather than handing out a paid plan without payment.
      */
     @Transactional
     public SubscriptionResponse changePlan(UUID businessId, String planCode) {
         Plan plan = planRepository.findByCode(planCode.trim().toUpperCase())
                 .orElseThrow(() -> ApiException.badRequest("Unknown plan: " + planCode));
+        if (plan.getPriceAmount().signum() > 0) {
+            throw ApiException.badRequest(
+                    "Paid plans require payment. Start a checkout to upgrade to " + plan.getName() + ".");
+        }
+        return activate(businessId, plan);
+    }
+
+    /**
+     * Starts a new active subscription period for a plan. History is preserved (a
+     * new row, not an edit). Used by the free-plan switch and after a payment is
+     * verified. Callers are responsible for having collected payment first.
+     */
+    @Transactional
+    public SubscriptionResponse activate(UUID businessId, Plan plan) {
         Instant now = Instant.now();
         Subscription sub = new Subscription(businessId, plan.getId(), SubscriptionStatus.ACTIVE);
         sub.setCurrentPeriodStart(now);

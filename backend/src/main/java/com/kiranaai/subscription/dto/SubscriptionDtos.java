@@ -18,11 +18,14 @@ public final class SubscriptionDtos {
             String name,
             BigDecimal priceAmount,
             String currency,
-            String billingInterval
+            String billingInterval,
+            int productLimit,
+            int staffLimit,
+            int aiMonthlyQuota
     ) {
         public static PlanResponse from(Plan p) {
             return new PlanResponse(p.getCode(), p.getName(), p.getPriceAmount(), p.getCurrency(),
-                    p.getBillingInterval());
+                    p.getBillingInterval(), p.getProductLimit(), p.getStaffLimit(), p.getAiMonthlyQuota());
         }
     }
 

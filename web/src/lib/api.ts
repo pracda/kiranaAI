@@ -131,8 +131,27 @@ export type ReportSummary = {
   creditOutstanding: number;
   salesTrend: { label: string; value: number }[];
 };
-export type Plan = { code: string; name: string; priceAmount: number; currency: string; billingInterval: string };
+export type Plan = {
+  code: string;
+  name: string;
+  priceAmount: number;
+  currency: string;
+  billingInterval: string;
+  productLimit: number;
+  staffLimit: number;
+  aiMonthlyQuota: number;
+};
 export type Subscription = { status: string; plan: Plan | null; currentPeriodStart?: string; currentPeriodEnd?: string };
+export type PaymentStatus = "PENDING" | "COMPLETED" | "FAILED" | "CANCELED" | "EXPIRED";
+export type Checkout = {
+  paymentId: string | null;
+  provider: string;
+  status: PaymentStatus;
+  paymentUrl: string | null;
+  providerRef: string | null;
+  subscription: Subscription | null;
+};
+export type VerifyResult = { status: PaymentStatus; subscription: Subscription | null };
 
 // ---- auth / business ----
 export const api = {
@@ -160,6 +179,10 @@ export const api = {
   subscription: (c: Ctx) => request<Subscription>("/api/v1/subscription", c),
   changePlan: (c: Ctx, planCode: string) =>
     request<Subscription>("/api/v1/subscription", { ...c, method: "POST", body: { planCode } }),
+  checkout: (c: Ctx, planCode: string) =>
+    request<Checkout>("/api/v1/subscription/checkout", { ...c, method: "POST", body: { planCode } }),
+  verifyPayment: (c: Ctx, paymentId: string) =>
+    request<VerifyResult>("/api/v1/subscription/verify", { ...c, method: "POST", body: { paymentId } }),
   confirmAiAction: (c: Ctx, id: string) =>
     request<unknown>(`/api/v1/ai-actions/${id}/confirm`, { ...c, method: "POST" }),
   cancelAiAction: (c: Ctx, id: string) =>
